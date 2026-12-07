@@ -2,7 +2,7 @@ import { defineEventHandler, getRouterParam, HTTPError } from 'nitro/h3'
 import { useStorage } from 'nitro/storage'
 import type { Resource } from '~/server/types'
 import formatBytes from '~/server/utils/format-bytes'
-import { assertProjectAccess } from '~/server/utils/org-access'
+import { assertProjectAccess, getAuth } from '~/server/utils/org-access'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 
 export default defineEventHandler(async (event) => {
@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
     const allMedia = (await mediaStorage.getItems(mediaKeys)).flatMap(({ value }) => value?.record || [])
     const projectMedia = allMedia.filter(({ properties }) => properties['Project Slug']?.rollup?.array[0]?.formula?.string === project.record.properties.Slug.formula.string)
 
-    const baseApproval = () => ({ total: 0, plan: 0, pending: 0, approved: 0, rejected: 0, release: 0, archive: 0 })
+    const baseApproval = () => ({ total: 0, plan: 0, pending: 0, approved: 0, rejected: 0, awaiting: 0, held: 0, release: 0, archive: 0 })
 
     const stats = {
       totals: { count: 0, storageBytes: 0, humanReadableStorage: '0 Bytes' },
@@ -72,6 +72,16 @@ export default defineEventHandler(async (event) => {
 
           break
         }
+        case 'awaiting': {
+          category.approval.awaiting += 1
+
+          break
+        }
+        case 'held': {
+          category.approval.held += 1
+
+          break
+        }
         case 'release': {
           category.approval.release += 1
 
@@ -96,7 +106,7 @@ export default defineEventHandler(async (event) => {
 
     return {
       id: project.record.id,
-      orgId: 'org_red-cat-pictures-1',
+      orgId: getAuth(event).orgSlug,
       name: project.record.properties.Name?.title?.[0]?.plain_text || 'Untitled Project',
       status: project.record.properties.Status?.status?.name?.toLowerCase() || 'active',
       createdAt: project.record.created_time,

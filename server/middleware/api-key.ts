@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { defineEventHandler, HTTPError } from 'nitro/h3'
 import { useRuntimeConfig } from 'nitro/runtime-config'
 
-const PROTECTED_PREFIXES = ['/api/', '/webhook/']
+const PROTECTED_PREFIXES = ['/api/', '/webhook/', '/mcp/']
 const PUBLIC_PATHS = new Set(['/api/health'])
 
 function safeEqual(a: string, b: string) {
@@ -15,7 +15,7 @@ function safeEqual(a: string, b: string) {
 export default defineEventHandler((event) => {
   const { pathname } = event.url
 
-  if (event.req.method === 'OPTIONS' || PUBLIC_PATHS.has(pathname) || !PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+  if (event.req.method === 'OPTIONS' || PUBLIC_PATHS.has(pathname) || !(pathname === '/mcp' || PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix)))) {
     return
   }
 

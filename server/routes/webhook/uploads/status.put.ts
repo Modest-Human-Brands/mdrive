@@ -1,22 +1,15 @@
-/* eslint-disable unicorn/no-array-reduce */
 import { defineEventHandler, HTTPError, readValidatedBody } from 'nitro/h3'
 import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
 import { z } from 'zod'
 import type { NotionDB, Resource } from '~/server/types'
 import findMediaPage from '~/server/utils/find-media-page'
+import mediaFacts from '~/server/utils/media-facts'
 import notion from '~/server/utils/notion'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 
-/** Turns 1.5, "1.5" or "3:2" into a width/height number, or null. */
-function parseAspectRatio(value: unknown): number | null {
-  if (typeof value === 'number') return value > 0 ? value : null
-  if (typeof value !== 'string') return null
-
-  const [w, h] = value.split(':').map(Number)
-  if (h === undefined) return w > 0 ? w : null
-  return w > 0 && h > 0 ? w / h : null
-}
+type UploadRow = { uploadId: string; filename: string; status: string; progressPercent: number; mediaId: string | null; error: string | null; metadata?: unknown }
+type BatchData = { projectId: string; uploadedBy?: string | null; versionOf?: string | null; note?: string | null; uploads: UploadRow[] }
 
 export default defineEventHandler(async (event) => {
   try {
@@ -71,93 +64,38 @@ export default defineEventHandler(async (event) => {
 
     const targetOrg = orgs.find((o) => o.properties?.Index?.number === orgIndex)
 
-    type UploadRow = { uploadId: string; filename: string; status: string; progressPercent: number; mediaId: string | null; error: string | null }
-    type BatchData = { projectId: string; uploads: UploadRow[] }
-
     const batchData = await uploadMetaStorage.getItem<BatchData>(batchRef.batchId)
     const uploadRow = batchData?.uploads?.find((u) => u.uploadId === batchRef.uploadId)
+    const versionOf = batchData?.versionOf ?? null
 
     // Prefer the project the batch was created for; fall back to the index in the name.
     const batchProjectKey = batchData?.projectId ? notionNormalizeId(batchData.projectId) : null
     const targetProject = (batchProjectKey && projects.find((p) => notionNormalizeId(p.id) === batchProjectKey)) || projects.find((p) => p.properties?.Index?.number === projectIndex) || null
 
-    // The page id is ours: reuse what an earlier callback stored, else look the page up by indexes.
-    let finalMediaId: string | null = uploadRow?.mediaId ?? null
+    // The page id is ours: a new version belongs to its media, otherwise reuse what an earlier callback stored, else look the page up by indexes.
+    let finalMediaId: string | null = versionOf ?? uploadRow?.mediaId ?? null
     if (!finalMediaId && targetProject) {
       finalMediaId = await findMediaPage(targetProject.id, notionDbId.media, mediaIndex, versiontIndex)
     }
 
-    if (data?.metadata) {
+    if (versionOf) {
+      // A new version only replaces the file the media shows once it is processed, so facts are kept until "completed".
+      if (data?.metadata && uploadRow) uploadRow.metadata = data.metadata
+
+      if (status === 'completed' && uploadRow?.status !== 'completed') {
+        await applyNewVersion({ mediaPageId: versionOf, version: versiontIndex, filename, batchData: batchData!, facts: uploadRow?.metadata, versionDbId: notionDbId.version })
+      }
+    } else if (data?.metadata) {
       const notionProperties: any = {
         Name: { title: [{ text: { content: filename } }] },
         Index: { number: mediaIndex },
         'Version Index': { number: versiontIndex },
-        Type: { select: { name: data.metadata.kind === 'video' ? 'Video' : 'Photo' } },
         Status: { status: { name: status === 'completed' ? 'Pending' : 'Plan' } },
+        ...mediaFacts(data.metadata, batchData?.uploadedBy),
       }
 
       if (targetProject) notionProperties.Project = { relation: [{ id: targetProject.id }] }
       if (targetOrg) notionProperties.Organization = { relation: [{ id: targetOrg.id }] }
-
-      const format = data.metadata.format ?? {}
-      const width = Number(format.width)
-      const height = Number(format.height)
-      const hasSize = width > 0 && height > 0
-
-      // Width and height win; otherwise use the processor's aspectRatio (number or "w:h").
-      const ratio = hasSize ? width / height : parseAspectRatio(format.aspectRatio)
-
-      if (ratio) {
-        const standardRatios = [
-          { name: '16:9', val: 16 / 9 },
-          { name: '3:2', val: 3 / 2 },
-          { name: '4:3', val: 4 / 3 },
-          { name: '1:1', val: 1 },
-          { name: '3:4', val: 3 / 4 },
-          { name: '2:3', val: 2 / 3 },
-          { name: '9:16', val: 9 / 16 },
-        ]
-
-        const closestRatio = standardRatios.reduce((prev, curr) => (Math.abs(curr.val - ratio) < Math.abs(prev.val - ratio) ? curr : prev))
-        notionProperties['Aspect ratio'] = { select: { name: closestRatio.name } }
-      }
-
-      // Without real dimensions there is no honest resolution, so leave it unset.
-      if (hasSize) {
-        const shortSide = Math.min(width, height)
-        const standardResolutions = [
-          { name: '4320p', val: 4320 },
-          { name: '2160p', val: 2160 },
-          { name: '1440p', val: 1440 },
-          { name: '1080p', val: 1080 },
-          { name: '720p', val: 720 },
-        ]
-
-        const closestRes = standardResolutions.reduce((prev, curr) => (Math.abs(curr.val - shortSide) < Math.abs(prev.val - shortSide) ? curr : prev))
-        notionProperties.Resolution = { select: { name: closestRes.name } }
-      }
-
-      // File facts and EXIF come from the media processor; each is optional.
-      const meta = data.metadata
-      const sizeBytes = Number(meta.sizeBytes ?? meta.format?.size)
-      if (Number.isFinite(sizeBytes) && sizeBytes > 0) notionProperties.Size = { number: sizeBytes }
-
-      const durationSec = Number(meta.durationSec ?? meta.format?.duration)
-      if (Number.isFinite(durationSec) && durationSec > 0) notionProperties.Duration = { number: durationSec }
-
-      if (typeof meta.uploadedBy === 'string' && meta.uploadedBy.trim()) {
-        notionProperties['Uploaded By'] = { rich_text: [{ text: { content: meta.uploadedBy.trim().slice(0, 200) } }] }
-      }
-
-      // MMedia sends `exif`; older senders put the same keys at the top level.
-      const exifSource = meta.exif && typeof meta.exif === 'object' ? meta.exif : meta
-      const { camera, lens, shutter, iso, colorProfile, location } = exifSource
-      const exif = { camera, lens, shutter, iso, colorProfile, location }
-      if (Object.values(exif).some((v) => v !== undefined && v !== null && v !== '')) {
-        const exifJson = JSON.stringify(exif)
-        // A Notion text chunk holds 2000 characters; the fixed keys stay well under that.
-        if (exifJson.length <= 2000) notionProperties.EXIF = { rich_text: [{ text: { content: exifJson } }] }
-      }
 
       if (finalMediaId) {
         await notion.pages.update({ page_id: finalMediaId, properties: notionProperties })
@@ -170,8 +108,15 @@ export default defineEventHandler(async (event) => {
       }
     }
 
+    // MMedia sends metadata at 60% and a bare "completed" at the end: that last call is what makes the file reviewable.
+    if (!versionOf && !data?.metadata && status === 'completed' && finalMediaId) {
+      await notion.pages.update({ page_id: finalMediaId, properties: { Status: { status: { name: 'Pending' } } } })
+    }
+
     if (batchData && Array.isArray(batchData.uploads)) {
-      batchData.uploads = batchData.uploads.map((upload) => (upload.uploadId === batchRef.uploadId ? { ...upload, status, progressPercent, mediaId: finalMediaId ?? upload.mediaId, error } : upload))
+      batchData.uploads = batchData.uploads.map((upload) =>
+        upload.uploadId === batchRef.uploadId ? { ...upload, ...(versionOf ? { metadata: uploadRow?.metadata } : {}), status, progressPercent, mediaId: finalMediaId ?? upload.mediaId, error } : upload
+      )
 
       await uploadMetaStorage.setItem(batchRef.batchId, batchData)
     }
@@ -186,3 +131,46 @@ export default defineEventHandler(async (event) => {
     throw new HTTPError({ statusCode: 500, message: 'Some Unknown Error Found' })
   }
 })
+
+/** The processed file of a new version is ready: the media now shows it, and the version is recorded in the Versions database. */
+async function applyNewVersion({
+  mediaPageId,
+  version,
+  filename,
+  batchData,
+  facts,
+  versionDbId,
+}: {
+  mediaPageId: string
+  version: number
+  filename: string
+  batchData: BatchData
+  facts: unknown
+  versionDbId?: string
+}) {
+  const mediaProperties: any = {
+    'Version Index': { number: version },
+    Status: { status: { name: 'Pending' } },
+    ...mediaFacts(facts ?? {}, batchData.uploadedBy),
+  }
+  // Keep the page name in step with the newest file.
+  mediaProperties.Name = { title: [{ text: { content: filename } }] }
+
+  await notion.pages.update({ page_id: mediaPageId, properties: mediaProperties })
+
+  if (!versionDbId) return
+
+  const sizeBytes = (mediaProperties.Size as { number: number } | undefined)?.number
+  await notion.pages.create({
+    parent: { data_source_id: versionDbId },
+    properties: {
+      Name: { title: [{ text: { content: `v${version} ${filename}` } }] },
+      Media: { relation: [{ id: mediaPageId }] },
+      Version: { number: version },
+      'File Name': { rich_text: [{ text: { content: filename } }] },
+      ...(batchData.uploadedBy ? { 'Uploaded By': { rich_text: [{ text: { content: batchData.uploadedBy.slice(0, 200) } }] } } : {}),
+      ...(batchData.note ? { Note: { rich_text: [{ text: { content: batchData.note.slice(0, 2000) } }] } } : {}),
+      ...(sizeBytes ? { Size: { number: sizeBytes } } : {}),
+    },
+  })
+}

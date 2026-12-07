@@ -109,39 +109,39 @@ docker pull ghcr.io/modest-human-brands/mdrive:latest
 
 Configuration is managed via environment variables defined in `.env`:
 
-| Variable                                          | Type          | Required | Description                                                                                                |
-| :------------------------------------------------ | :------------ | :------: | :--------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                                        | `string`      |    No    | Runtime environment (`development` or `production`). Default: `development`.                               |
-| `NOTION_API_KEY`                                  | `string`      | **Yes**  | Notion integration secret key for querying and updating records.                                           |
-| `NOTION_DB_ID`                                    | `JSON string` | **Yes**  | JSON mapping of database IDs: `{"organization":"...","project":"...","media":"...","contact":"..."}`.      |
-| `NITRO_PUBLIC_SITE_URL`                           | `string`      |    No    | Base public URL of the application.                                                                        |
-| `NITRO_SESSION_PASSWORD`                          | `string`      |    No    | Encryption secret for Nitro session handling.                                                              |
-| `NITRO_MDRIVE_PUBLIC_MEDIA_URL`                   | `string`      |    No    | Origin that serves `/media/**` (MDrive or the CDN in front of it). Empty gives relative `/media/...` URLs. |
-| `NITRO_MDRIVE_PRIVATE_MMEDIA_URL`                 | `string`      | **Yes**  | Base URL of the MMedia transform service.                                                                  |
-| `NITRO_MDRIVE_PRIVATE_MMEDIA_API_KEY`             | `string`      | **Yes**  | Shared key sent to MMedia as `x-api-key`.                                                                  |
-| `NOTION_API_BASE_URL`                             | `string`      |    No    | Notion API origin override (test stub only).                                                               |
-| `NITRO_MDRIVE_PRIVATE_SERVER_VALIDATION_KEY`      | `string`      | **Yes**  | Shared API key. Clients send it in the `x-api-key` header.                                                 |
-| `NITRO_MDRIVE_PRIVATE_MEDIA_REDIRECT_URL`         | `string`      | **Yes**  | Base URL that `GET /media/:kind/**` redirects (302) to, e.g. `https://cdn.example.com`.                    |
-| `NITRO_MDRIVE_PRIVATE_STEGANOGRAPHY_KEY`          | `string`      |    No    | Encryption key for invisible image watermarking.                                                           |
-| `NITRO_MDRIVE_PRIVATE_DRIVE_R2_ENDPOINT`          | `string`      | **Yes**  | S3 API endpoint for Cloudflare R2 primary storage.                                                         |
-| `NITRO_MDRIVE_PRIVATE_DRIVE_R2_BUCKET`            | `string`      | **Yes**  | Cloudflare R2 bucket name for media storage.                                                               |
-| `NITRO_MDRIVE_PRIVATE_DRIVE_R2_ACCESS_KEY_ID`     | `string`      | **Yes**  | R2 access key ID with read/write permissions.                                                              |
-| `NITRO_MDRIVE_PRIVATE_DRIVE_R2_SECRET_ACCESS_KEY` | `string`      | **Yes**  | R2 secret access key.                                                                                      |
-| `NITRO_MDRIVE_PRIVATE_DRIVE_R2_REGION`            | `string`      |    No    | R2 bucket region (default: `auto`).                                                                        |
-| `NITRO_MDRIVE_PRIVATE_CDN_R2_ENDPOINT`            | `string`      |    No    | S3 API endpoint for secondary CDN edge cache bucket.                                                       |
-| `NITRO_MDRIVE_PRIVATE_CDN_R2_BUCKET`              | `string`      |    No    | S3 bucket name for CDN cache assets.                                                                       |
-| `NITRO_MDRIVE_PRIVATE_CDN_R2_ACCESS_KEY_ID`       | `string`      |    No    | Access key ID for CDN bucket.                                                                              |
-| `NITRO_MDRIVE_PRIVATE_CDN_R2_SECRET_ACCESS_KEY`   | `string`      |    No    | Secret access key for CDN bucket.                                                                          |
-| `NITRO_MDRIVE_PRIVATE_CDN_R2_REGION`              | `string`      |    No    | Region for CDN bucket.                                                                                     |
-| `CONCURRENCY_LIMIT`                               | `number`      |    No    | Limit for concurrent batch operations.                                                                     |
+| Variable                                   | Type          | Required | Description                                                                                                |
+| :----------------------------------------- | :------------ | :------: | :--------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                 | `string`      |    No    | Runtime environment (`development` or `production`). Default: `development`.                               |
+| `NOTION_API_KEY`                           | `string`      | **Yes**  | Notion integration secret key for querying and updating records.                                           |
+| `NITRO_PRIVATE_NOTION_DB_ID`               | `JSON string` | **Yes**  | JSON mapping of database IDs: `{"organization":"...","project":"...","media":"...","contact":"..."}`.      |
+| `NITRO_PUBLIC_SITE_URL`                    | `string`      |    No    | Base public URL of the application.                                                                        |
+| `NITRO_SESSION_PASSWORD`                   | `string`      |    No    | Encryption secret for Nitro session handling.                                                              |
+| `NITRO_PUBLIC_MEDIA_URL`                   | `string`      |    No    | Origin that serves `/media/**` (MDrive or the CDN in front of it). Empty gives relative `/media/...` URLs. |
+| `NITRO_PRIVATE_MMEDIA_URL`                 | `string`      | **Yes**  | Base URL of the MMedia transform service.                                                                  |
+| `NITRO_PRIVATE_MMEDIA_API_KEY`             | `string`      | **Yes**  | Shared key sent to MMedia as `x-api-key`.                                                                  |
+| `NOTION_API_BASE_URL`                      | `string`      |    No    | Notion API origin override (test stub only).                                                               |
+| `NITRO_PRIVATE_SERVER_VALIDATION_KEY`      | `string`      | **Yes**  | Shared API key. Clients send it in the `x-api-key` header.                                                 |
+| `NITRO_PRIVATE_MEDIA_REDIRECT_URL`         | `string`      | **Yes**  | Base URL that `GET /media/:kind/**` redirects (302) to, e.g. `https://cdn.example.com`.                    |
+| `NITRO_PRIVATE_STEGANOGRAPHY_KEY`          | `string`      |    No    | Encryption key for invisible image watermarking.                                                           |
+| `NITRO_PRIVATE_DRIVE_R2_ENDPOINT`          | `string`      | **Yes**  | S3 API endpoint for Cloudflare R2 primary storage.                                                         |
+| `NITRO_PRIVATE_DRIVE_R2_BUCKET`            | `string`      | **Yes**  | Cloudflare R2 bucket name for media storage.                                                               |
+| `NITRO_PRIVATE_DRIVE_R2_ACCESS_KEY_ID`     | `string`      | **Yes**  | R2 access key ID with read/write permissions.                                                              |
+| `NITRO_PRIVATE_DRIVE_R2_SECRET_ACCESS_KEY` | `string`      | **Yes**  | R2 secret access key.                                                                                      |
+| `NITRO_PRIVATE_DRIVE_R2_REGION`            | `string`      |    No    | R2 bucket region (default: `auto`).                                                                        |
+| `NITRO_PRIVATE_CDN_R2_ENDPOINT`            | `string`      |    No    | S3 API endpoint for secondary CDN edge cache bucket.                                                       |
+| `NITRO_PRIVATE_CDN_R2_BUCKET`              | `string`      |    No    | S3 bucket name for CDN cache assets.                                                                       |
+| `NITRO_PRIVATE_CDN_R2_ACCESS_KEY_ID`       | `string`      |    No    | Access key ID for CDN bucket.                                                                              |
+| `NITRO_PRIVATE_CDN_R2_SECRET_ACCESS_KEY`   | `string`      |    No    | Secret access key for CDN bucket.                                                                          |
+| `NITRO_PRIVATE_CDN_R2_REGION`              | `string`      |    No    | Region for CDN bucket.                                                                                     |
+| `CONCURRENCY_LIMIT`                        | `number`      |    No    | Limit for concurrent batch operations.                                                                     |
 
 ---
 
 ## API Specifications
 
-All `/api/**` and `/webhook/**` endpoints (except `GET /api/health`) require an `x-api-key` header matching `NITRO_MDRIVE_PRIVATE_SERVER_VALIDATION_KEY`: missing key returns `401`, wrong key `403`, and an unset server key `500`. `/media/**` is public.
+All `/api/**` and `/webhook/**` endpoints (except `GET /api/health`) require an `x-api-key` header matching `NITRO_PRIVATE_SERVER_VALIDATION_KEY`: missing key returns `401`, wrong key `403`, and an unset server key `500`. `/media/**` is public.
 
-Every `/api/**` endpoint (not `/webhook/**`) also requires `x-org-id` (the organization slug) and `x-user-id` (the Notion User page id). The user must have a **Verified** or **Active** row in the Organization Member database for that organization. A missing header returns `400`; an unknown organization, an unknown user, or a user who is not a verified or active member returns `403`. Set the member database id as `member` in `NOTION_DB_ID`; membership is synced with the other resources, so changes in Notion take effect after the next sync.
+Every `/api/**` endpoint (not `/webhook/**`) also requires `x-org-id` (the organization slug) and `x-user-id` (the Notion User page id). The user must be a **Verified** or **Active** member listed in the organization's `Organization Members` relation (read live from Notion, kept for 30 seconds). A missing header returns `400`; an unknown organization, an unknown user, or a user who is not a verified or active member returns `403`. No extra database id is needed; the integration must have access to the Organization Member database.
 
 All endpoints return JSON responses unless streaming media content. Route parameters and request bodies are strictly validated with [Zod](https://zod.dev).
 
@@ -153,6 +153,12 @@ API Endpoints Index
 │   └── TASK sync:resource (Cron)
 ├── 2. Projects & Workspaces
 │   ├── GET  /api/projects
+│   ├── POST /api/projects
+│   ├── GET  /api/access
+│   ├── GET  /api/projects/:projectId/release-request
+│   ├── POST /api/projects/:projectId/release-request
+│   ├── POST /api/projects/:projectId/release
+│   ├── DELETE /api/projects/:projectId/release
 │   ├── GET  /api/projects/:projectId
 │   ├── GET  /api/projects/:projectId/media
 │   └── POST /api/projects/:projectId/publish
@@ -206,6 +212,46 @@ Exposed for MCP-compatible AI agents via `nitro-mcp-toolkit`:
 ---
 
 ### 2. Projects & Workspaces
+
+#### `POST /api/projects`
+
+Creates a project for the caller's organization with status `Plan` and returns `201` with the project summary (`mediaCount` zero, `awaitingReview` `0`).
+
+- **Body:** `name` (required, 1–120 characters) and `date` (optional, `YYYY-MM-DD`, defaults to today). Anything else is rejected with `400`.
+- **Index:** the next free `Index` in the organization (highest plus one, read from Notion) is assigned automatically, because upload file names use it.
+
+#### `GET /api/access` and the release flow
+
+`GET /api/access` returns the verified member (`user`), the `organization` and a `role` of `client` or `team`. A member whose **Role** is set on the Organization Member page is `team`; a member with no Role is a `client`.
+
+| Route                                           | Who    | What                                                                                          |
+| :---------------------------------------------- | :----- | :-------------------------------------------------------------------------------------------- |
+| `GET /api/projects/:projectId/release-request`  | both   | Files that are `awaiting`, `held` or `release`, with a summary.                               |
+| `POST /api/projects/:projectId/release-request` | client | Body `{ "mediaIds": [...] }`. Approved files become `awaiting`; `409` if any is not approved. |
+| `POST /api/projects/:projectId/release`         | team   | Body `{ "holdBack": [...] }`. Awaiting files become `release`, held-back ones `held`.         |
+| `DELETE /api/projects/:projectId/release`       | team   | Released and held files go back to `approved`.                                                |
+
+Other callers get `403`. The Media **Status** property needs the `Awaiting` and `Held` options.
+
+#### Versions
+
+Versions of a file are rows in a separate **Media Version** Notion database (properties `Name`, `Media` relation, `Version`, `File Name`, `Uploaded By`, `Note`, `Size`). Add its data source id to `NITRO_PRIVATE_NOTION_DB_ID` as `version`, and share the database with the integration. The media keeps its id and always shows the newest version.
+
+| Route                                      | What                                                                                                                                         |
+| :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/media/:mediaId/versions`         | Every version, newest first, with `uploadedAt`, `uploadedBy`, `note`, `filename`, `sizeBytes`, `current` and a presigned `url`.              |
+| `POST /api/media/:mediaId/versions/upload` | Body `{ "file": { filename, mimeType, sizeBytes }, "note"? }`. Returns `{ batchId, version, uploads: [{ filename, uploadId, uploadUrl }] }`. |
+
+A new version cannot change the kind of file (photo or video). When processing finishes the media page switches to the new file and goes back to `Pending` for review; the previous version stays downloadable from the versions list.
+
+#### Zip downloads
+
+| Route                                 | What                                                                                                                                                                                                    |
+| :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/media/downloads/zip`       | Body `{ "projectId", "mediaIds": [...] }`. Starts a build and returns `202 { jobId, state, fileCount }`. At most 100 files and 2 GB (`413` above that); `429` while two zips are already building.      |
+| `GET /api/media/downloads/zip/:jobId` | `{ state: "preparing" \| "ready" \| "failed", fileCount }`. When `ready` it also has `url` (presigned, 1 hour), `bytes` and `availableUntil`. `404` for another organization's job, `410` once expired. |
+
+The zip is built on the server's temp disk (files are stored, not recompressed), uploaded to the drive bucket under `zip/<org>/<project>/`, and deleted 8 hours later by the hourly `cleanup:zip` task. The server needs free temp disk for the largest zip. A build that is still running after 15 minutes (for example after a restart) is reported as `failed`.
 
 #### `GET /api/projects`
 
@@ -754,7 +800,7 @@ Retrieves organized discussion trees for given media IDs, automatically assembli
 
 #### `GET /media/:kind/**`
 
-Currently redirects (`302`) to `${NITRO_MDRIVE_PRIVATE_MEDIA_REDIRECT_URL}/media/:kind/**`. The in-process transformation pipeline below is disabled behind this redirect.
+Currently redirects (`302`) to `${NITRO_PRIVATE_MEDIA_REDIRECT_URL}/media/:kind/**`. The in-process transformation pipeline below is disabled behind this redirect.
 
 - **Path Format:** `/media/:kind/:modifiers/:mediaId`
   - `:kind`: `'image' | 'video' | 'audio'`

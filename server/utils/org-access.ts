@@ -9,12 +9,27 @@ import notionNormalizeId from '~/server/utils/notion-normalize-id'
 type Relation = { relation?: { id: string }[] } | undefined
 
 /** Verified by middleware/org-user.ts. */
-export function getAuth(event: H3Event): { orgSlug: string; orgId: string; userId: string } {
-  const auth = (event.context as { auth?: { orgSlug: string; orgId: string; userId: string } }).auth
+export type Auth = { orgSlug: string; orgId: string; userId: string; userName: string | null; userRole: string | null; kind: 'client' | 'team' }
+
+export function getAuth(event: H3Event): Auth {
+  const auth = (event.context as { auth?: Auth }).auth
   if (!auth) {
     throw new HTTPError({ statusCode: 401, statusMessage: 'Not authenticated' })
   }
   return auth
+}
+
+/** Team members have a team Role (see TEAM_ROLES in middleware/org-user.ts) on their Organization Member page; everyone else is a client. */
+export function assertTeam(event: H3Event) {
+  if (getAuth(event).kind !== 'team') {
+    throw new HTTPError({ statusCode: 403, statusMessage: 'Only team members can do this' })
+  }
+}
+
+export function assertClient(event: H3Event) {
+  if (getAuth(event).kind !== 'client') {
+    throw new HTTPError({ statusCode: 403, statusMessage: 'Only clients can do this' })
+  }
 }
 
 const relationHas = (relation: Relation, key: string) => !!relation?.relation?.some((r) => notionNormalizeId(r.id) === key)

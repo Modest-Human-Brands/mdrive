@@ -25,5 +25,5 @@ export default async function openTransformResult(result: Partial<TransformResul
     return (await r2GetFileStream(r2Cdn, result.key)).stream as ReadableStream
   }
 
-  throw new HTTPError({ statusCode: 500, statusMessage: 'No stream generated' })
+  throw new HTTPError({ statusCode: 502, statusMessage: 'MMedia result is not readable: no shared volume path and no CDN key' })
 }

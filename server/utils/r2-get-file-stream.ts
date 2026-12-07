@@ -1,6 +1,7 @@
 import type { AwsClient } from 'aws4fetch'
+import { useRuntimeConfig } from 'nitro/runtime-config'
 
-export default async function (client: AwsClient, objectKey: string, endpoint = process.env.NITRO_MDRIVE_PRIVATE_CDN_R2_ENDPOINT!, bucket = process.env.NITRO_MDRIVE_PRIVATE_CDN_R2_BUCKET!) {
+export default async function (client: AwsClient, objectKey: string, endpoint = useRuntimeConfig().private.cdnR2Endpoint, bucket = useRuntimeConfig().private.cdnR2Bucket) {
   const url = `${endpoint}/${bucket}/${objectKey}`
 
   const res = await client.fetch(url, { method: 'GET' })

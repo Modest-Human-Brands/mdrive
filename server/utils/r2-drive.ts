@@ -1,4 +1,5 @@
 import { AwsClient } from 'aws4fetch'
+import { useRuntimeConfig } from 'nitro/runtime-config'
 
 /* type R2Config = {
   accessKeyId: string
@@ -9,11 +10,12 @@ import { AwsClient } from 'aws4fetch'
 } */
 
 const r2DriveClientSingleton = () => {
+  const { driveR2AccessKeyId, driveR2SecretAccessKey, driveR2Region } = useRuntimeConfig().private
   return new AwsClient({
-    accessKeyId: process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_SECRET_ACCESS_KEY!,
+    accessKeyId: driveR2AccessKeyId,
+    secretAccessKey: driveR2SecretAccessKey,
     service: 's3',
-    region: process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_REGION || 'auto',
+    region: driveR2Region || 'auto',
   })
 }
 

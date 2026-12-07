@@ -15,6 +15,7 @@ export default defineConfig({
   },
   scheduledTasks: {
     '10,25,40,55 * * * *': ['sync:resource'],
+    '5 * * * *': ['cleanup:zip'],
   },
   storage: {
     fs: {
@@ -37,34 +38,36 @@ export default defineConfig({
   routeRules: {
     '/media/**': { cors: true },
   },
+  // Values are filled at runtime from NITRO_PUBLIC_* / NITRO_PRIVATE_* (key camelCase -> SNAKE_CASE), e.g.
+  // private.serverValidationKey <- NITRO_PRIVATE_SERVER_VALIDATION_KEY. Do not read process.env here: it is baked in at build time.
   runtimeConfig: {
     app: {
       version: '',
       buildTime: '',
     },
     public: {
-      mediaUrl: process.env.NITRO_MDRIVE_PUBLIC_MEDIA_URL || '',
+      mediaUrl: '',
     },
     private: {
-      notionDbId: process.env.NOTION_DB_ID || '',
-      mmediaUrl: process.env.NITRO_MDRIVE_PRIVATE_MMEDIA_URL || '',
-      mmediaApiKey: process.env.NITRO_MDRIVE_PRIVATE_MMEDIA_API_KEY || '',
-      mconnectUrl: process.env.NITRO_MDRIVE_PRIVATE_MCONNECT_URL || '',
-      mediaRedirectUrl: process.env.NITRO_MDRIVE_PRIVATE_MEDIA_REDIRECT_URL || '',
-      serverValidationKey: process.env.NITRO_MDRIVE_PRIVATE_SERVER_VALIDATION_KEY || '',
-      cdnR2AccessKeyId: process.env.NITRO_MDRIVE_PRIVATE_CDN_R2_ACCESS_KEY_ID || '',
-      cdnR2SecretAccessKey: process.env.NITRO_MDRIVE_PRIVATE_CDN_R2_SECRET_ACCESS_KEY || '',
-      cdnR2Endpoint: process.env.NITRO_MDRIVE_PRIVATE_CDN_R2_ENDPOINT || '',
-      cdnR2Bucket: process.env.NITRO_MDRIVE_PRIVATE_CDN_R2_BUCKET || '',
-      cdnR2Region: process.env.NITRO_MDRIVE_PRIVATE_CDN_R2_REGION || '',
+      notionDbId: '',
+      mmediaUrl: '',
+      mmediaApiKey: '',
+      mconnectUrl: '',
+      mediaRedirectUrl: '',
+      serverValidationKey: '',
+      cdnR2AccessKeyId: '',
+      cdnR2SecretAccessKey: '',
+      cdnR2Endpoint: '',
+      cdnR2Bucket: '',
+      cdnR2Region: '',
       cdnR2PublicUrl: '',
       driveApiToken: '',
       drivePublicUrl: '',
-      driveR2AccessKeyId: process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_ACCESS_KEY_ID || '',
-      driveR2SecretAccessKey: process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_SECRET_ACCESS_KEY || '',
-      driveR2Endpoint: process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_ENDPOINT || '',
-      driveR2Bucket: process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_BUCKET || '',
-      driveR2Region: process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_REGION || '',
+      driveR2AccessKeyId: '',
+      driveR2SecretAccessKey: '',
+      driveR2Endpoint: '',
+      driveR2Bucket: '',
+      driveR2Region: '',
       driveR2PublicUrl: '',
     },
   },

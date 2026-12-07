@@ -1,27 +1,15 @@
 import { defineEventHandler, readValidatedBody, HTTPError } from 'nitro/h3'
+import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
 import { z } from 'zod'
 import type { NotionMedia, Resource } from '~/server/types'
-import { assertMediaAccess, assertProjectAccess } from '~/server/utils/org-access'
+import { assertMediaAccess, assertProjectAccess, getAuth } from '~/server/utils/org-access'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 import r2Drive from '~/server/utils/r2-drive'
 import notionTextStringify from '~/server/utils/notion-text-stringify'
 
+import resolveExtension from '~/server/utils/resolve-extension'
 import r2GetPresignedDownloadUrl from '~/server/utils/r2-get-presigned-download-url'
-
-// First entry is the fallback when the stored filename's extension is not in the list
-const EXTENSIONS_BY_TYPE: Record<string, string[]> = {
-  photo: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'gif', 'tiff'],
-  video: ['mp4', 'mov', 'webm', 'mkv', 'avi', 'm4v'],
-  audio: ['mp3', 'wav', 'aac', 'm4a', 'flac', 'ogg'],
-}
-
-function resolveExtension(type: string | undefined, filename: string) {
-  const allowed = EXTENSIONS_BY_TYPE[type?.toLowerCase() ?? 'photo'] ?? EXTENSIONS_BY_TYPE.photo!
-  const ext = filename.split('.').at(-1)?.toLowerCase()
-
-  return ext && allowed.includes(ext) ? ext : allowed[0]!
-}
 
 const downloadSchema = z
   .object({
@@ -44,10 +32,7 @@ export default defineEventHandler(async (event) => {
 
     await assertProjectAccess(event, projectId)
 
-    const orgId = event.req.headers.get('x-org-id')
-    if (!orgId) {
-      throw new HTTPError({ statusCode: 400, statusMessage: 'Missing x-org-id header' })
-    }
+    const orgId = getAuth(event).orgSlug
 
     const mediaStorage = useStorage<Resource<'media'>>(`data:resource:media`)
     const mediaKeys = await mediaStorage.getKeys()
@@ -59,7 +44,8 @@ export default defineEventHandler(async (event) => {
 
     if (mediaIds && mediaIds.length > 0) {
       const mediaKeys = new Set(mediaIds.map((id) => notionNormalizeId(id)))
-      targetMedia = allMedia.filter(({ id }) => mediaKeys.has(notionNormalizeId(id)))
+      // The object key is built from this project, so a file from another project would point at the wrong object.
+      targetMedia = allMedia.filter(({ id, properties }) => mediaKeys.has(notionNormalizeId(id)) && properties.Project?.relation?.some((r) => notionNormalizeId(r.id) === projectKey))
     } else if (projectId) {
       targetMedia = allMedia.filter(({ properties }) => {
         const matchesProject = properties.Project?.relation?.some((r) => notionNormalizeId(r.id) === projectKey)
@@ -88,8 +74,8 @@ export default defineEventHandler(async (event) => {
         const ext = resolveExtension(properties.Type?.select?.name, filename)
         const objectKey = `processed/${orgId}/${projectKey}/${slug}.${ext}`
 
-        const driveEndpoint = process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_ENDPOINT
-        const driveBucket = process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_BUCKET
+        const driveEndpoint = useRuntimeConfig().private.driveR2Endpoint
+        const driveBucket = useRuntimeConfig().private.driveR2Bucket
         const downloadUrl = await r2GetPresignedDownloadUrl(r2Drive, `${driveEndpoint}/${driveBucket}`, objectKey, expiresInSeconds)
 
         return {

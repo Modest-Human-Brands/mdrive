@@ -1,38 +1,44 @@
 import { defineEventHandler, HTTPError, readValidatedBody } from 'nitro/h3'
+import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
 import { randomUUID } from 'uncrypto'
 import z from 'zod'
 import type { Resource } from '~/server/types'
 
-import { assertProjectAccess } from '~/server/utils/org-access'
+import { assertProjectAccess, getAuth } from '~/server/utils/org-access'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
+import { notionDbIds } from '~/server/utils/media-versions'
+import notion from '~/server/utils/notion'
+import notionQueryDb from '~/server/utils/notion-query-db'
 import r2Drive from '~/server/utils/r2-drive'
+import reserveIndex from '~/server/utils/reserve-index'
+import { MAX_FILES_PER_BATCH, uploadFileSchema } from '~/server/utils/upload-file-schema'
 import r2GetPresignedUploadUrl from '~/server/utils/r2-get-presigned-upload-url'
 
-const uploadSchema = z.object({ projectId: z.string(), files: z.array(z.object({ filename: z.string(), mimeType: z.string(), sizeBytes: z.number() })) })
+const uploadSchema = z.object({ projectId: z.string(), files: z.array(uploadFileSchema).min(1).max(MAX_FILES_PER_BATCH) })
 
 export default defineEventHandler(async (event) => {
   try {
     const { projectId, files } = await readValidatedBody(event, uploadSchema)
     await assertProjectAccess(event, projectId)
 
-    const orgId = event.req.headers.get('x-org-id')
-    if (!orgId) {
-      throw new HTTPError({ statusCode: 400, statusMessage: 'Missing x-org-id header' })
-    }
+    // Verified by the org middleware; never re-read from the header.
+    const { orgSlug: orgId, orgId: orgPageId } = getAuth(event)
 
     const batchId = `batch_${randomUUID().slice(0, 8)}`
     const uploadMetaStorage = useStorage('data:upload')
     const projectStorage = useStorage<Resource<'project'>>(`data:resource:project`)
-    const mediaStorage = useStorage<Resource<'media'>>(`data:resource:media`)
     const orgStorage = useStorage<Resource<'organization'>>(`data:resource:organization`)
 
     // 1. Resolve Organization Index
     const orgKeys = await orgStorage.getKeys()
     const orgs = (await orgStorage.getItems(orgKeys)).flatMap(({ value }) => value?.record || [])
     const projectKey = notionNormalizeId(projectId)
-    const org = orgs.find((o) => o.properties?.Id?.rich_text?.[0]?.text?.content === orgId)
-    const orgIndexStr = String(org?.properties?.Index?.number || 0).padStart(4, '0')
+    const org = orgs.find((o) => o.id === orgPageId)
+    if (!org?.properties?.Index?.number) {
+      throw new HTTPError({ statusCode: 409, statusMessage: 'Organization has no Index in Notion, so file names cannot be generated' })
+    }
+    const orgIndexStr = String(org.properties.Index.number).padStart(4, '0')
 
     // 2. Resolve Project Index
     const projectKeys = await projectStorage.getKeys()
@@ -40,14 +46,17 @@ export default defineEventHandler(async (event) => {
     const project = projects.find((p) => notionNormalizeId(p.id) === projectKey)
     const projectIndexStr = String(project?.properties?.Index?.number || 0).padStart(4, '0')
 
-    // 3. Resolve base Media count for this project
-    const mediaKeys = await mediaStorage.getKeys()
-    const allMedia = (await mediaStorage.getItems(mediaKeys)).flatMap(({ value }) => value?.record || [])
+    if (!project) {
+      throw new HTTPError({ statusCode: 404, statusMessage: 'Project not found' })
+    }
 
-    // Safely check if the media belongs to the target project
-    const projectMedia = allMedia.filter((m) => m.properties?.Project?.relation?.some((r) => notionNormalizeId(r.id) === projectKey))
-
-    let currentMediaCount = projectMedia.length
+    // 3. Next media indexes: the highest Index in Notion now (not the cache, not a count), after earlier reservations.
+    const liveMedia = await notionQueryDb<{ properties: { Index?: { number: number | null } } }>(notion, notionDbIds().media, {
+      filter: { property: 'Project', relation: { contains: project.id } },
+    })
+    const highest = Math.max(0, ...liveMedia.map((m) => m.properties.Index?.number ?? 0))
+    const firstIndex = await reserveIndex(`media:${projectKey}`, highest, files.length)
+    let currentMediaCount = firstIndex - 1
 
     const uploadsResponse = []
     const initialStatusList = []
@@ -55,7 +64,8 @@ export default defineEventHandler(async (event) => {
     for (const file of files) {
       const uploadId = `up_${randomUUID().slice(0, 8)}`
       const dotIdx = file.filename.lastIndexOf('.')
-      const ext = dotIdx > 0 ? file.filename.slice(dotIdx) : ''
+      // Lower-case so the processed object name matches what downloads build.
+      const ext = dotIdx > 0 ? file.filename.slice(dotIdx).toLowerCase() : ''
 
       // 4. Compute dynamic naming convention (e.g., photo-0003-0008-0001-001)
       currentMediaCount += 1
@@ -68,8 +78,8 @@ export default defineEventHandler(async (event) => {
 
       const objectKey = `upload/${orgId}/${projectKey}/${generatedName}${ext}`
 
-      const driveEndpoint = process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_ENDPOINT
-      const driveBucket = process.env.NITRO_MDRIVE_PRIVATE_DRIVE_R2_BUCKET
+      const driveEndpoint = useRuntimeConfig().private.driveR2Endpoint
+      const driveBucket = useRuntimeConfig().private.driveR2Bucket
       const uploadUrl = await r2GetPresignedUploadUrl(r2Drive, `${driveEndpoint}/${driveBucket}`, objectKey, file.mimeType)
 
       uploadsResponse.push({
@@ -94,6 +104,8 @@ export default defineEventHandler(async (event) => {
 
     await uploadMetaStorage.setItem(batchId, {
       projectId,
+      // The processor cannot know who uploaded; the verified member name is recorded here instead.
+      uploadedBy: getAuth(event).userName,
       uploads: initialStatusList,
     })
 

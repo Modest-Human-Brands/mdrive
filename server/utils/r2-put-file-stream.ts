@@ -1,17 +1,15 @@
 import type { AwsClient } from 'aws4fetch'
 import mimeTypes from 'mime-types'
+import { useRuntimeConfig } from 'nitro/runtime-config'
 
 interface R2PutOptions {
   endpoint: string
   bucket: string
 }
 
-const defaultOptions: R2PutOptions = {
-  endpoint: process.env.NITRO_MDRIVE_PRIVATE_CDN_R2_ENDPOINT!,
-  bucket: process.env.NITRO_MDRIVE_PRIVATE_CDN_R2_BUCKET!,
-}
-
-export default async function (client: AwsClient, objectKey: string, webStream: ReadableStream, byteLength: number, { endpoint, bucket }: R2PutOptions = defaultOptions) {
+export default async function (client: AwsClient, objectKey: string, webStream: ReadableStream, byteLength: number, options?: R2PutOptions) {
+  const { cdnR2Endpoint, cdnR2Bucket } = useRuntimeConfig().private
+  const { endpoint, bucket } = options ?? { endpoint: cdnR2Endpoint, bucket: cdnR2Bucket }
   const url = `${endpoint}/${bucket}/${objectKey}`
 
   let res: Response

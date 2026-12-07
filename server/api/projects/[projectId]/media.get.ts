@@ -9,7 +9,7 @@ import notionNormalizeId from '~/server/utils/notion-normalize-id'
 import notionTextStringify from '~/server/utils/notion-text-stringify'
 
 const querySchema = z.object({
-  status: z.enum(['plan', 'pending', 'approved', 'rejected', 'release', 'archive']).optional(),
+  status: z.enum(['plan', 'pending', 'approved', 'rejected', 'awaiting', 'held', 'release', 'archive']).optional(),
   sort: z.enum(['date_desc', 'date_asc']).default('date_desc'),
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(100).default(24),
@@ -20,6 +20,8 @@ const statusMap = {
   pending: 'Pending',
   approved: 'Approved',
   rejected: 'Rejected',
+  awaiting: 'Awaiting',
+  held: 'Held',
   release: 'Release',
   archive: 'Archive',
 }
@@ -59,7 +61,7 @@ export default defineEventHandler(async (event) => {
 
     const paginatedMedia = projectMedia.slice(offset, offset + limit)
 
-    const formattedData = paginatedMedia.map(({ properties, cover, id, created_time }) => {
+    const formattedData = paginatedMedia.map(({ properties, id, created_time }) => {
       const { exif: _exif, ...meta } = mediaMeta(properties, created_time)
 
       return {

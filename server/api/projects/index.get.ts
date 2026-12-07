@@ -27,28 +27,15 @@ export default defineEventHandler(async (event) => {
 
     const [rawMedia, rawProjects, rawClients] = await Promise.all([mediaStorage.getItems(mediaKeys), projectStorage.getItems(projectKeys), clientStorage.getItems(clientKeys)])
 
-    function filterByOrg<T>(
-      items: {
-        key: string
-        value?: {
-          record?: T // <T> represents whatever your resource type actually is
-        } | null
-      }[],
-      activeOrg?: string
-    ): T[] {
+    // Ownership is applied below through the project keys of the caller's organization.
+    function records<T>(items: { key: string; value?: { record?: T } | null }[]): T[] {
       return items.flatMap(({ value }) => (value?.record ? [value.record] : []))
-      // .filter((item: any) =>
-      //   // We use 'any' here to bypass TS checking for 'Organization'
-      //   item?.properties?.Organization?.relation?.some(
-      //     (rel: any) => rel.id === activeOrg
-      //   )
-      // );
     }
 
     const ownProjects = await orgProjectKeys(event)
-    const projects = filterByOrg(rawProjects).filter((project) => ownProjects.has(notionNormalizeId(project.id)))
-    const medias = filterByOrg(rawMedia)
-    const clients = filterByOrg(rawClients)
+    const projects = records(rawProjects).filter((project) => ownProjects.has(notionNormalizeId(project.id)))
+    const medias = records(rawMedia)
+    const clients = records(rawClients)
 
     let mappedProjects = projects.map((p) => {
       const props = p.properties
@@ -58,6 +45,10 @@ export default defineEventHandler(async (event) => {
 
       const photoCount = projectAssets.filter((a) => a.properties?.Type?.select?.name?.toLowerCase() === 'photo').length
       const videoCount = projectAssets.filter((a) => a.properties?.Type?.select?.name?.toLowerCase() === 'video').length
+
+      // Same rule as the project summary and the review check: anything not decided or released is pending.
+      const decided = new Set(['plan', 'approved', 'rejected', 'awaiting', 'held', 'release', 'archive'])
+      const awaitingReview = projectAssets.filter((a) => !decided.has(a.properties?.Status?.status?.name?.toLowerCase() ?? '')).length
 
       const clientId = props?.Client?.relation?.[0]?.id
       const projectClient = clients.find((c) => c.id === clientId)
@@ -78,6 +69,7 @@ export default defineEventHandler(async (event) => {
           photo: photoCount,
           video: videoCount,
         },
+        awaitingReview,
         previewImages: projectAssets
           .map(({ properties }) => properties.Slug.formula.string)
           .filter(Boolean)
@@ -102,6 +94,10 @@ export default defineEventHandler(async (event) => {
     return {
       data: paginatedData,
       totalItems,
+      totals: {
+        projects: totalItems,
+        awaitingReview: mappedProjects.reduce((sum, p) => sum + p.awaitingReview, 0),
+      },
     }
   } catch (error: any) {
     console.error('API /projects GET Error:', error)

@@ -37,7 +37,7 @@ export default defineEventHandler(async (event) => {
 
     for (const comment of targetedComments) {
       if (comment.parentId && rootMap[comment.parentId]) {
-        const { mediaId, ...cleanReply } = comment
+        const { mediaId: _mediaId, ...cleanReply } = comment
         rootMap[comment.parentId].replies.push(cleanReply)
       }
     }

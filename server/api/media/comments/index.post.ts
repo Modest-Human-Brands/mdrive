@@ -2,7 +2,7 @@ import { defineEventHandler, readValidatedBody, HTTPError } from 'nitro/h3'
 import { useStorage } from 'nitro/storage'
 import { randomUUID } from 'uncrypto'
 import { z } from 'zod'
-import { assertMediaAccess } from '~/server/utils/org-access'
+import { assertMediaAccess, getAuth } from '~/server/utils/org-access'
 
 const commentSchema = z.object({
   mediaIds: z.array(z.string()).min(1, 'Must provide at least one media ID'),
@@ -15,17 +15,18 @@ const commentSchema = z.object({
     })
     .nullable()
     .optional(),
-  author: z.object({
-    name: z.string(),
-    role: z.string(),
-  }),
+  // Accepted for older clients but ignored: the author is the verified member.
+  author: z.unknown().optional(),
 })
 
 export default defineEventHandler(async (event) => {
   try {
-    const { mediaIds, parentId, text, coordinates, author } = await readValidatedBody(event, commentSchema)
+    const { mediaIds, parentId, text, coordinates } = await readValidatedBody(event, commentSchema)
 
     await assertMediaAccess(event, mediaIds)
+
+    const auth = getAuth(event)
+    const author = { name: auth.userName ?? 'Member', role: auth.userRole ?? 'Member' }
 
     const commentStorage = useStorage('data:comment')
     const createdComments = []

@@ -19,18 +19,17 @@ export type Resolution = (typeof resolutions)[number]
 export type Category = string
 export type AspectRatio = '16:9' | '3:2' | '4:3' | '1:1' | '3:4' | '2:3' | '9:16'
 
-export const resourceTypes = ['organization', 'project', 'media', 'contact', 'member'] as const
+export const resourceTypes = ['organization', 'project', 'media', 'contact'] as const
 
 export type ResourceType = (typeof resourceTypes)[number]
 
-export type NotionDB = { [K in ResourceType]: string }
+export type NotionDB = { [K in ResourceType]: string } & { version?: string }
 
 export interface ResourceRecordMap {
   organization: NotionOrganization
   project: NotionProject
   media: NotionMedia
   contact: NotionContact
-  member: NotionMember
 }
 
 export interface Resource<T extends ResourceType = ResourceType> {
@@ -197,7 +196,7 @@ export interface NotionOrganization {
   }
 }
 
-/** Organization Member row: links a User page to an Organization page. */
+/** Organization Member page: links a User page to an Organization page. Read live, not synced. */
 export interface NotionMember {
   id: string
   created_time: string
@@ -207,6 +206,7 @@ export interface NotionMember {
     Status?: { status: { name: string } | null }
     Organization?: { relation: { id: string }[] }
     User?: { relation: { id: string }[] }
+    Role?: { select: { name: string } | null }
   }
 }
 
@@ -422,7 +422,7 @@ export interface NotionMedia {
     Status: {
       type: 'status'
       status: {
-        name: 'Plan' | 'Pending' | 'Approved' | 'Rejected' | 'Release' | 'Archive'
+        name: 'Plan' | 'Pending' | 'Approved' | 'Rejected' | 'Awaiting' | 'Held' | 'Release' | 'Archive'
       }
     }
     Project: {

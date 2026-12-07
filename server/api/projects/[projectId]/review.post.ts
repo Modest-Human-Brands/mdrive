@@ -13,7 +13,7 @@ const reviewSchema = z.object({
   note: z.string().trim().max(2000).optional(),
 })
 
-const DECIDED = new Set(['plan', 'approved', 'release', 'archive'])
+const DECIDED = new Set(['plan', 'approved', 'awaiting', 'held', 'release', 'archive'])
 
 type MediaPage = { properties: { Status?: { status?: { name?: string } } } }
 
