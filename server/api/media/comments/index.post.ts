@@ -15,13 +15,15 @@ const commentSchema = z.object({
     })
     .nullable()
     .optional(),
+  /** Second of the video the comment is about; ignored on replies */
+  timecodeSec: z.number().min(0).nullable().optional(),
   // Accepted for older clients but ignored: the author is the verified member.
   author: z.unknown().optional(),
 })
 
 export default defineEventHandler(async (event) => {
   try {
-    const { mediaIds, parentId, text, coordinates } = await readValidatedBody(event, commentSchema)
+    const { mediaIds, parentId, text, coordinates, timecodeSec } = await readValidatedBody(event, commentSchema)
 
     await assertMediaAccess(event, mediaIds)
 
@@ -42,6 +44,7 @@ export default defineEventHandler(async (event) => {
         parentId: parentId || null,
         text,
         coordinates: parentId ? null : coordinates || null,
+        timecodeSec: parentId ? null : (timecodeSec ?? null),
         author,
         createdAt: now,
       }

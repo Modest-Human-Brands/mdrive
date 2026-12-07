@@ -3,7 +3,7 @@ import { useStorage } from 'nitro/storage'
 
 import type { Resource } from '~/server/types'
 import { assertMediaAccess } from '~/server/utils/org-access'
-import mediaUrl from '~/server/utils/media-url'
+import mediaUrl, { mediaVideoUrl } from '~/server/utils/media-url'
 import mediaMeta from '~/server/utils/media-meta'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 import notionTextStringify from '~/server/utils/notion-text-stringify'
@@ -26,6 +26,7 @@ export default defineEventHandler(async (event) => {
     return {
       id: media.id,
       url: mediaUrl(properties.Slug.formula.string),
+      ...(properties.Type?.select?.name?.toLowerCase() === 'video' ? { videoUrl: mediaVideoUrl(properties.Slug.formula.string) } : {}),
       filename: notionTextStringify(properties.Name.title),
       status: properties.Status?.status?.name?.toLowerCase() || 'pending',
       type: properties.Type?.select?.name?.toLowerCase() || 'photo',

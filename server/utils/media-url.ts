@@ -8,3 +8,9 @@ export default function mediaUrl(slug: string, args = 's_810x1080') {
   const origin = useRuntimeConfig().public.mediaUrl.replace(/\/$/, '')
   return `${origin}/media/image/${args}/${slug}`
 }
+
+/** Playable video of a media, through the same `/media` route (which redirects to the CDN). */
+export function mediaVideoUrl(slug: string, args = 's_1280x720') {
+  const origin = useRuntimeConfig().public.mediaUrl.replace(/\/$/, '')
+  return `${origin}/media/video/${args}/${slug}`
+}
