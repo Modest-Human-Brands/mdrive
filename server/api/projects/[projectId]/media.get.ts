@@ -2,7 +2,7 @@ import { defineEventHandler, getRouterParam, getValidatedQuery, HTTPError } from
 import { useStorage } from 'nitro/storage'
 import { z } from 'zod'
 import type { Resource } from '~/server/types'
-import mediaUrl, { mediaVideoUrl } from '~/server/utils/media-url'
+import mediaUrl, { mediaVideoUrl, released } from '~/server/utils/media-url'
 import mediaMeta from '~/server/utils/media-meta'
 import { assertProjectAccess } from '~/server/utils/org-access'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
@@ -72,8 +72,8 @@ export default defineEventHandler(async (event) => {
 
       return {
         id,
-        url: mediaUrl(properties.Slug.formula.string), //cover?.type === 'external' ? cover.external.url : undefined,
-        ...(properties.Type?.select?.name?.toLowerCase() === 'video' ? { videoUrl: mediaVideoUrl(properties.Slug.formula.string) } : {}),
+        url: mediaUrl(properties.Slug.formula.string, undefined, released(properties)), //cover?.type === 'external' ? cover.external.url : undefined,
+        ...(properties.Type?.select?.name?.toLowerCase() === 'video' ? { videoUrl: mediaVideoUrl(properties.Slug.formula.string, undefined, released(properties)) } : {}),
         filename: notionTextStringify(properties.Name.title),
         status: properties.Status?.status?.name?.toLowerCase() || 'pending',
         type: properties.Type?.select?.name?.toLowerCase() || 'photo',

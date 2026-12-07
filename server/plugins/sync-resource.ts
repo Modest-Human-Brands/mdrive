@@ -4,7 +4,7 @@ import { runTask } from 'nitro/task'
 
 /**
  * Reads the Notion resources once at start-up (a fresh deploy has an empty cache until the first cron slot).
- * `NITRO_PRIVATE_SYNC_INTERVAL_SECONDS` additionally repeats the sync on that interval (used by the test harness;
+ * `NITRO_MDRIVE_PRIVATE_SYNC_INTERVAL_SECONDS` additionally repeats the sync on that interval (used by the test harness;
  * leave empty in production, the cron in nitro.config.ts covers it).
  */
 export default definePlugin(() => {

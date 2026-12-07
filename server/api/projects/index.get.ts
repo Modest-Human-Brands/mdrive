@@ -5,6 +5,8 @@ import type { Resource } from '~/server/types'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 import { orgProjectKeys } from '~/server/utils/org-access'
 import notionTextStringify from '~/server/utils/notion-text-stringify'
+import { released } from '~/server/utils/media-url'
+import { mediaSignatureQuery } from '~/server/utils/media-signature'
 
 const querySchema = z.object({
   status: z.string().optional(),
@@ -71,8 +73,10 @@ export default defineEventHandler(async (event) => {
         },
         awaitingReview,
         previewImages: projectAssets
-          .map(({ properties }) => properties.Slug.formula.string)
-          .filter(Boolean)
+          .map(({ properties }) => ({ slug: properties.Slug.formula.string, isReleased: released(properties) }))
+          .filter(({ slug }) => slug)
+          // Unreleased media is served only with a signed query, which the web app keeps on the preview URL.
+          .map(({ slug, isReleased }) => (isReleased ? slug : `${slug}${mediaSignatureQuery(slug)}`))
           .slice(0, 4),
       }
     })

@@ -1,4 +1,4 @@
-import { defineEventHandler, getValidatedRouterParams, H3Event, HTTPError, redirect, type EventHandlerRequest } from 'nitro/h3'
+import { defineEventHandler, getQuery, getValidatedRouterParams, H3Event, HTTPError, redirect, type EventHandlerRequest } from 'nitro/h3'
 import { defineCachedFunction } from 'nitro/cache'
 import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
@@ -21,6 +21,8 @@ import { generateMpd } from '~/server/utils/generate-mpd'
 import mmediaTransform from '~/server/utils/mmedia-transform'
 import openTransformResult from '~/server/utils/open-transform-result'
 import r2Cdn from '~/server/utils/r2-cdn'
+import isMediaReleased from '~/server/utils/media-release'
+import { verifyMediaSignature } from '~/server/utils/media-signature'
 
 function normalizeArgs(rawArgs: string) {
   const decodedArgs = decodeURIComponent(rawArgs || '')
@@ -161,15 +163,20 @@ export default defineEventHandler(async (event) => {
     const [rawArgs, rawMediaId] = rest.split('/')
     const mediaId = rawMediaId!.replace(/\.[^.]+$/, '')
 
+    // Published (status Release) media is public. Anything else needs the signed, expiring query the API puts on its URLs.
+    const released = await isMediaReleased(mediaId)
+    if (released === undefined) throw new HTTPError({ statusCode: 404, statusMessage: 'Media not found' })
+    if (!released) {
+      const { exp, sig } = getQuery(event)
+      if (!verifyMediaSignature(mediaId, exp, sig)) {
+        throw new HTTPError({ statusCode: 403, statusMessage: 'This media is not published; use the signed URL from the API' })
+      }
+      event.res.headers.set('cache-control', 'private, no-store')
+    }
+
     /*    TEMP    */
-    console.log({ kind, rest })
-
-    // 2. Construct your target CDN URL
-    const targetUrl = `${config.private.mediaRedirectUrl}/media/${kind}/${rest}`
-
-    // 3. Redirect the client directly to the asset
-    // 302 is the default for a temporary redirect, which is usually best for media URLs
-    return redirect(targetUrl, 302)
+    // Redirect the client to the asset on the CDN (302: temporary)
+    return redirect(`${config.private.mediaRedirectUrl}/media/${kind}/${rest}`, 302)
     /*    TEMP    */
 
     if (!mediaId) new HTTPError({ statusCode: 400, message: 'Missing media mediaId' })

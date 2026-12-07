@@ -19,4 +19,4 @@ values:
     value: ''
     enabled: true
     type: secret
-    description: Value of NITRO_PRIVATE_SERVER_VALIDATION_KEY sent as x-api-key
+    description: Value of NITRO_MDRIVE_PRIVATE_SERVER_VALIDATION_KEY sent as x-api-key
