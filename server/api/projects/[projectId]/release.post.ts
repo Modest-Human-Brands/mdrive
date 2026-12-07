@@ -45,7 +45,7 @@ export default defineEventHandler(async (event) => {
     )
 
     const next = new Map([...toRelease.map((m) => [m.id, 'release'] as const), ...toHold.map((m) => [m.id, 'held'] as const)])
-    return releaseOverview(
+    return await releaseOverview(
       projectId,
       media.map((m) => ({ ...m, status: next.get(m.id) ?? m.status }))
     )

@@ -9,6 +9,10 @@ export type MediaExif = {
   iso?: number
   colorProfile?: string
   location?: string
+  gps?: { lat: number; lng: number }
+  codec?: string
+  bitDepth?: string
+  frameRate?: number
 }
 
 /** Extra per-file facts stored on the Notion media page. Missing values are null. */

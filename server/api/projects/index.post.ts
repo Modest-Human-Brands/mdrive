@@ -8,7 +8,7 @@ import notion from '~/server/utils/notion'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 import notionQueryDb from '~/server/utils/notion-query-db'
 import notionTextStringify from '~/server/utils/notion-text-stringify'
-import { getAuth } from '~/server/utils/org-access'
+import { assertTeam, getAuth } from '~/server/utils/org-access'
 
 const bodySchema = z.object({
   name: z.string().trim().min(1, 'Project name is required').max(120),
@@ -25,6 +25,7 @@ const bodySchema = z.object({
  */
 export default defineEventHandler(async (event) => {
   try {
+    assertTeam(event)
     const { orgId } = getAuth(event)
     const { name, date } = await readValidatedBody(event, (data) => bodySchema.parse(data))
 

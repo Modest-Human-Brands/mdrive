@@ -21,10 +21,10 @@ export default defineEventHandler(async (event) => {
 
     const reverted = new Set(revert.map((m) => m.id))
     return {
-      ...releaseOverview(
+      ...(await releaseOverview(
         projectId,
         media.map((m) => (reverted.has(m.id) ? { ...m, status: 'approved' } : m))
-      ),
+      )),
       reverted: revert.length,
     }
   } catch (error: any) {

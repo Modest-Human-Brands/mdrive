@@ -2,8 +2,8 @@ import { defineEventHandler, getRouterParam, HTTPError, readValidatedBody } from
 import { z } from 'zod'
 
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
-import { assertClient, assertProjectAccess } from '~/server/utils/org-access'
-import { liveProjectMedia, releaseOverview, setMediaStatus } from '~/server/utils/project-media'
+import { assertClient, assertProjectAccess, getAuth } from '~/server/utils/org-access'
+import { liveProjectMedia, releaseOverview, saveReleaseRequest, setMediaStatus } from '~/server/utils/project-media'
 
 const bodySchema = z.object({ mediaIds: z.array(z.string()).min(1).max(500) })
 
@@ -36,7 +36,9 @@ export default defineEventHandler(async (event) => {
       'Awaiting'
     )
 
-    return releaseOverview(
+    await saveReleaseRequest(projectId, { by: getAuth(event).userName ?? 'The client', at: new Date().toISOString() })
+
+    return await releaseOverview(
       projectId,
       media.map((m) => (wanted.has(notionNormalizeId(m.id)) ? { ...m, status: 'awaiting' } : m))
     )

@@ -80,10 +80,19 @@ export async function liveMediaStatuses(ids: string[]) {
   return statuses
 }
 
-/** Current release state of a project's files. */
-export function releaseOverview(projectId: string, media: { id: string; name: string; status: string }[]) {
+/** Who asked for the files now awaiting release, and when. Kept per project; the latest request replaces the earlier one. */
+export type ReleaseRequestInfo = { by: string; at: string }
+
+const releaseRequestStorage = () => useStorage<ReleaseRequestInfo>('data:release-request')
+
+export const saveReleaseRequest = (projectId: string, info: ReleaseRequestInfo) => releaseRequestStorage().setItem(notionNormalizeId(projectId), info)
+
+/** Current release state of a project's files. `request` is set only while files are awaiting. */
+export async function releaseOverview(projectId: string, media: { id: string; name: string; status: string }[]) {
   const items = media.filter((m) => ['awaiting', 'held', 'release'].includes(m.status)).map((m) => ({ mediaId: m.id, filename: m.name, state: m.status as ReleaseState }))
   const count = (s: string) => items.filter((i) => i.state === s).length
+  const summary = { awaiting: count('awaiting'), held: count('held'), released: count('release') }
+  const request = summary.awaiting > 0 ? ((await releaseRequestStorage().getItem(notionNormalizeId(projectId))) ?? null) : null
 
-  return { projectId, summary: { awaiting: count('awaiting'), held: count('held'), released: count('release') }, items }
+  return { projectId, summary, items, request }
 }

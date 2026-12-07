@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     const projectId = notionNormalizeId(getRouterParam(event, 'projectId')!.toString().replace(/,$/, ''))
     await assertProjectAccess(event, projectId)
 
-    return releaseOverview(projectId, await liveProjectMedia(projectId))
+    return await releaseOverview(projectId, await liveProjectMedia(projectId))
   } catch (error: any) {
     console.error('API projects/[projectId]/release-request GET Error:', error)
 

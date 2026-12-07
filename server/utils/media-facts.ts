@@ -68,11 +68,20 @@ export default function mediaFacts(meta: any, uploadedBy?: string | null): Recor
 
   // MMedia sends `exif`; older senders put the same keys at the top level.
   const exifSource = meta.exif && typeof meta.exif === 'object' ? meta.exif : meta
-  const { camera, lens, shutter, iso, colorProfile, location } = exifSource
-  // MMedia sends GPS as {lat, lng}; the UI shows a plain string.
-  const locationText =
-    location && typeof location === 'object' && Number.isFinite(location.lat) && Number.isFinite(location.lng) ? `${Number(location.lat).toFixed(5)}, ${Number(location.lng).toFixed(5)}` : location
-  const exif = { camera, lens, shutter, iso, colorProfile, location: locationText }
+  const { camera, lens, shutter, iso, colorProfile } = exifSource
+  const rawLocation = exifSource.location ?? format.location
+  // MMedia sends GPS as {lat, lng}; the Location text is only a place name, the coordinates go to `gps`.
+  const hasGps = rawLocation && typeof rawLocation === 'object' && Number.isFinite(rawLocation.lat) && Number.isFinite(rawLocation.lng)
+  const gps = hasGps ? { lat: Number(Number(rawLocation.lat).toFixed(5)), lng: Number(Number(rawLocation.lng).toFixed(5)) } : undefined
+  const location = typeof rawLocation === 'string' ? rawLocation : undefined
+
+  // Technical facts for the "More" row: video codec, bit depth and frame rate.
+  const codec = typeof meta.stream?.codecName === 'string' && meta.stream.codecName ? meta.stream.codecName : undefined
+  const bitDepth = format.bitDepth !== undefined && format.bitDepth !== null && format.bitDepth !== '' ? String(format.bitDepth) : undefined
+  const fps = Number(meta.stream?.frameRate)
+  const frameRate = Number.isFinite(fps) && fps > 0 ? Math.round(fps * 100) / 100 : undefined
+
+  const exif = { camera, lens, shutter, iso, colorProfile, location, gps, codec, bitDepth, frameRate }
   if (Object.values(exif).some((v) => v !== undefined && v !== null && v !== '')) {
     const exifJson = JSON.stringify(exif)
     // A Notion text chunk holds 2000 characters; the fixed keys stay well under that.

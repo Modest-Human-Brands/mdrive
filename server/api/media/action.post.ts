@@ -47,6 +47,10 @@ export default defineEventHandler(async (event) => {
           )
         )
 
+        // The synced cache never drops pages, so take them out here; otherwise lists show them until a restart.
+        const mediaStorage = useStorage<Resource<'media'>>('data:resource:media')
+        await Promise.all(body.mediaIds.map((id) => mediaStorage.removeItem(notionNormalizeId(id))))
+
         return {
           success: true,
           updatedCount: body.mediaIds.length,
@@ -126,6 +130,25 @@ export default defineEventHandler(async (event) => {
               },
             })
           )
+        )
+
+        // Lists find a project's files by the "Project Slug" rollup, which Notion recomputes later; set it now.
+        const mediaStorage = useStorage<Resource<'media'>>('data:resource:media')
+        const targetSlug = targetProject.properties.Slug.formula.string
+        await Promise.all(
+          body.mediaIds.map(async (id) => {
+            const key = notionNormalizeId(id)
+            const cached = await mediaStorage.getItem(key)
+            if (!cached?.record) return
+            const properties = cached.record.properties as Record<string, any>
+            properties.Project = { ...properties.Project, relation: [{ id: targetNotionId }] }
+            properties['Project Slug'] = {
+              ...properties['Project Slug'],
+              type: 'rollup',
+              rollup: { type: 'array', array: [{ type: 'formula', formula: { type: 'string', string: targetSlug } }] },
+            }
+            await mediaStorage.setItem(key, cached)
+          })
         )
 
         return {
