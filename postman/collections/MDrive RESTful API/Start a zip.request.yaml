@@ -1,0 +1,16 @@
+$kind: http-request
+description: 'Starts building a zip (max 100 files, 2 GB). Returns 202 with a jobId; poll Get zip status.'
+url: '{{base_url}}/api/media/downloads/zip'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    { "projectId": "304ee3b0-289a-81f5-9261-c410967f5a36", "mediaIds": ["<media page id>"] }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("202 with a job id", function () { pm.response.to.have.status(202); pm.expect(pm.response.json().jobId).to.be.a("string"); pm.collectionVariables.set("zip_job_id", pm.response.json().jobId); });
+    language: text/javascript
+order: 9230

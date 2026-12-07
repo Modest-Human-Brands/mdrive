@@ -1,5 +1,4 @@
 import { defineEventHandler, HTTPError, readValidatedBody } from 'nitro/h3'
-import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
 import { randomUUID } from 'uncrypto'
 import z from 'zod'
@@ -10,10 +9,9 @@ import notionNormalizeId from '~/server/utils/notion-normalize-id'
 import { notionDbIds } from '~/server/utils/media-versions'
 import notion from '~/server/utils/notion'
 import notionQueryDb from '~/server/utils/notion-query-db'
-import r2Drive from '~/server/utils/r2-drive'
+import mmediaPresign from '~/server/utils/mmedia-presign'
 import reserveIndex from '~/server/utils/reserve-index'
 import { MAX_FILES_PER_BATCH, uploadFileSchema } from '~/server/utils/upload-file-schema'
-import r2GetPresignedUploadUrl from '~/server/utils/r2-get-presigned-upload-url'
 
 const uploadSchema = z.object({ projectId: z.string(), files: z.array(uploadFileSchema).min(1).max(MAX_FILES_PER_BATCH) })
 
@@ -58,7 +56,8 @@ export default defineEventHandler(async (event) => {
     const firstIndex = await reserveIndex(`media:${projectKey}`, highest, files.length)
     let currentMediaCount = firstIndex - 1
 
-    const uploadsResponse = []
+    const uploadsResponse: { filename: string; uploadId: string; uploadUrl: string; key?: string }[] = []
+    const signing: { key: string; mimeType: string }[] = []
     const initialStatusList = []
 
     for (const file of files) {
@@ -78,14 +77,12 @@ export default defineEventHandler(async (event) => {
 
       const objectKey = `upload/${orgId}/${projectKey}/${generatedName}${ext}`
 
-      const driveEndpoint = useRuntimeConfig().private.driveR2Endpoint
-      const driveBucket = useRuntimeConfig().private.driveR2Bucket
-      const uploadUrl = await r2GetPresignedUploadUrl(r2Drive, `${driveEndpoint}/${driveBucket}`, objectKey, file.mimeType)
-
+      signing.push({ key: objectKey, mimeType: file.mimeType })
       uploadsResponse.push({
         filename: newFilename,
         uploadId,
-        uploadUrl,
+        uploadUrl: '',
+        key: objectKey,
       })
 
       initialStatusList.push({
@@ -96,6 +93,13 @@ export default defineEventHandler(async (event) => {
         mediaId: null,
         error: null,
       })
+    }
+
+    // MMedia signs the PUT URLs: this service never writes to the drive bucket.
+    const urls = await mmediaPresign(signing)
+    for (const upload of uploadsResponse) {
+      upload.uploadUrl = urls.get(upload.key!) ?? ''
+      delete upload.key
     }
 
     // Reverse index so the webhook can find a batch from the filename alone.

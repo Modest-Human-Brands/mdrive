@@ -125,7 +125,7 @@ Configuration is managed via environment variables defined in `.env`:
 | `NITRO_PRIVATE_STEGANOGRAPHY_KEY`          | `string`      |    No    | Encryption key for invisible image watermarking.                                                           |
 | `NITRO_PRIVATE_DRIVE_R2_ENDPOINT`          | `string`      | **Yes**  | S3 API endpoint for Cloudflare R2 primary storage.                                                         |
 | `NITRO_PRIVATE_DRIVE_R2_BUCKET`            | `string`      | **Yes**  | Cloudflare R2 bucket name for media storage.                                                               |
-| `NITRO_PRIVATE_DRIVE_R2_ACCESS_KEY_ID`     | `string`      | **Yes**  | R2 access key ID with read/write permissions.                                                              |
+| `NITRO_PRIVATE_DRIVE_R2_ACCESS_KEY_ID`     | `string`      | **Yes**  | R2 access key ID. **Read-only** on this bucket is enough (uploads and zips go through MMedia).             |
 | `NITRO_PRIVATE_DRIVE_R2_SECRET_ACCESS_KEY` | `string`      | **Yes**  | R2 secret access key.                                                                                      |
 | `NITRO_PRIVATE_DRIVE_R2_REGION`            | `string`      |    No    | R2 bucket region (default: `auto`).                                                                        |
 | `NITRO_PRIVATE_CDN_R2_ENDPOINT`            | `string`      |    No    | S3 API endpoint for secondary CDN edge cache bucket.                                                       |
@@ -248,10 +248,10 @@ A new version cannot change the kind of file (photo or video). When processing f
 
 | Route                                 | What                                                                                                                                                                                                    |
 | :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST /api/media/downloads/zip`       | Body `{ "projectId", "mediaIds": [...] }`. Starts a build and returns `202 { jobId, state, fileCount }`. At most 100 files and 2 GB (`413` above that); `429` while two zips are already building.      |
+| `POST /api/media/downloads/zip`       | Body `{ "projectId", "mediaIds": [...] }`. Starts a build and returns `202 { jobId, state, fileCount }`. At most 100 files and 2 GB (`413` above that); `502` when MMedia cannot start it.              |
 | `GET /api/media/downloads/zip/:jobId` | `{ state: "preparing" \| "ready" \| "failed", fileCount }`. When `ready` it also has `url` (presigned, 1 hour), `bytes` and `availableUntil`. `404` for another organization's job, `410` once expired. |
 
-The zip is built on the server's temp disk (files are stored, not recompressed), uploaded to the drive bucket under `zip/<org>/<project>/`, and deleted 8 hours later by the hourly `cleanup:zip` task. The server needs free temp disk for the largest zip. A build that is still running after 15 minutes (for example after a restart) is reported as `failed`.
+MMedia builds the zip (`POST /zip` on MMedia; files are stored, not recompressed), keeps it in the drive bucket under `zip/<org>/<project>/` and deletes it after 8 hours (`III_MMEDIA_ZIP_RETENTION_HOURS`). This service only records who asked, reads the state from MMedia and signs the download link. A build still running after 15 minutes is reported as `failed`. Upload URLs (`POST /api/media/uploads`, `POST /api/media/:mediaId/versions/upload`) are signed by MMedia too (`POST /upload/presign`), so this service needs no write access to the drive bucket.
 
 #### `GET /api/projects`
 

@@ -1,0 +1,13 @@
+$kind: http-request
+description: 'Team only. Awaiting files become Release; holdBack files become Held. 409 if nothing is awaiting.'
+url: '{{base_url}}/api/projects/:projectId/release'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    { "holdBack": [] }
+pathVariables:
+  projectId: 304ee3b0-289a-81f5-9261-c410967f5a36
+order: 9190

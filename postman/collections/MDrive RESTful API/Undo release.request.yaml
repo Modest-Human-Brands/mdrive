@@ -1,0 +1,7 @@
+$kind: http-request
+description: 'Team only. Release and Held files go back to Approved.'
+url: '{{base_url}}/api/projects/:projectId/release'
+method: DELETE
+pathVariables:
+  projectId: 304ee3b0-289a-81f5-9261-c410967f5a36
+order: 9200

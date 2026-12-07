@@ -1,0 +1,13 @@
+$kind: http-request
+description: 'Client only. Approved files become Awaiting. 409 if any file is not approved.'
+url: '{{base_url}}/api/projects/:projectId/release-request'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    { "mediaIds": ["<media page id>"] }
+pathVariables:
+  projectId: 304ee3b0-289a-81f5-9261-c410967f5a36
+order: 9180

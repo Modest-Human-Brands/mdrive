@@ -90,7 +90,8 @@ export default defineEventHandler(async (event) => {
         Name: { title: [{ text: { content: filename } }] },
         Index: { number: mediaIndex },
         'Version Index': { number: versiontIndex },
-        Status: { status: { name: status === 'completed' ? 'Pending' : 'Plan' } },
+        // A repeated "completed" must not undo a decision made since (approve, reject, release).
+        ...(uploadRow?.status === 'completed' ? {} : { Status: { status: { name: status === 'completed' ? 'Pending' : 'Plan' } } }),
         ...mediaFacts(data.metadata, batchData?.uploadedBy),
       }
 
@@ -109,7 +110,7 @@ export default defineEventHandler(async (event) => {
     }
 
     // MMedia sends metadata at 60% and a bare "completed" at the end: that last call is what makes the file reviewable.
-    if (!versionOf && !data?.metadata && status === 'completed' && finalMediaId) {
+    if (!versionOf && !data?.metadata && status === 'completed' && uploadRow?.status !== 'completed' && finalMediaId) {
       await notion.pages.update({ page_id: finalMediaId, properties: { Status: { status: { name: 'Pending' } } } })
     }
 

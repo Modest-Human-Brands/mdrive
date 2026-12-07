@@ -1,0 +1,5 @@
+$kind: http-request
+description: 'Returns the verified member: organization, user name, role (client or team, team when the member has a Role) and the Role value.'
+url: '{{base_url}}/api/access'
+method: GET
+order: 9160

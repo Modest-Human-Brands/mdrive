@@ -1,0 +1,7 @@
+$kind: http-request
+description: 'Every version of a file, newest first, each with a presigned download URL. current marks the version the media shows.'
+url: '{{base_url}}/api/media/:mediaId/versions'
+method: GET
+pathVariables:
+  mediaId: 304ee3b0-289a-81f5-9261-c410967f5a36
+order: 9210

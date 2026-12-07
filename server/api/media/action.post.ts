@@ -2,7 +2,8 @@ import { defineEventHandler, readValidatedBody, HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { useStorage } from 'nitro/storage'
 import notion from '~/server/utils/notion'
-import { assertMediaAccess, assertProjectAccess } from '~/server/utils/org-access'
+import { assertMediaAccess, assertProjectAccess, assertTeam } from '~/server/utils/org-access'
+import { liveMediaStatuses } from '~/server/utils/project-media'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 import type { Resource } from '~/server/types'
 
@@ -28,6 +29,8 @@ export default defineEventHandler(async (event) => {
     const body = await readValidatedBody(event, (data) => actionSchema.parse(data))
 
     await assertMediaAccess(event, body.mediaIds)
+    // Removing or moving files is for the team; clients decide on files through review and release requests.
+    if (body.action !== 'approve') assertTeam(event)
     if (body.action === 'move') await assertProjectAccess(event, body.params.targetProjectId)
 
     switch (body.action) {
@@ -58,6 +61,13 @@ export default defineEventHandler(async (event) => {
       case 'approve': {
         const formattedStatus = body.params.status.charAt(0).toUpperCase() + body.params.status.slice(1)
         const now = new Date().toISOString()
+
+        // Files in the release flow (or archived) change only through that flow.
+        const current = await liveMediaStatuses(body.mediaIds)
+        const locked = [...current.values()].filter((s) => ['awaiting', 'held', 'release', 'archive'].includes(s))
+        if (locked.length > 0) {
+          throw new HTTPError({ statusCode: 409, statusMessage: `${locked.length} file(s) are in the release flow or archived and cannot be changed here` })
+        }
 
         await Promise.all(
           body.mediaIds.map((id) =>

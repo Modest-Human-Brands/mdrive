@@ -1,0 +1,7 @@
+$kind: http-request
+description: 'Files awaiting, held or released in the project, with a summary. Clients and team.'
+url: '{{base_url}}/api/projects/:projectId/release-request'
+method: GET
+pathVariables:
+  projectId: 304ee3b0-289a-81f5-9261-c410967f5a36
+order: 9170

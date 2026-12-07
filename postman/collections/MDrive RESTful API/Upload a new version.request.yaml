@@ -1,0 +1,13 @@
+$kind: http-request
+description: 'Starts a new version: returns a presigned PUT URL for the next version number. The media keeps its id and shows the new file once it is processed (poll the batch status).'
+url: '{{base_url}}/api/media/:mediaId/versions/upload'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    { "file": { "filename": "retouched.jpg", "mimeType": "image/jpeg", "sizeBytes": 5242880 }, "note": "Fixed crop" }
+pathVariables:
+  mediaId: 304ee3b0-289a-81f5-9261-c410967f5a36
+order: 9220

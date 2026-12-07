@@ -50,6 +50,7 @@ export default defineConfig({
     },
     private: {
       notionDbId: '',
+      syncIntervalSeconds: '',
       mmediaUrl: '',
       mmediaApiKey: '',
       mconnectUrl: '',

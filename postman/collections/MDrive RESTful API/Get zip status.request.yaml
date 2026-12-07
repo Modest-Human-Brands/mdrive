@@ -1,0 +1,5 @@
+$kind: http-request
+description: 'state is preparing, ready or failed. When ready it includes a presigned url (valid 1 hour) and availableUntil (the zip is deleted 8 hours after it is built).'
+url: '{{base_url}}/api/media/downloads/zip/{{zip_job_id}}'
+method: GET
+order: 9240
