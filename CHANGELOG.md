@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.10.3
+
+[compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.2...v0.10.3)
+
+### 🚀 Enhancements
+
+- Integrate ofetch for HTTP client and update media request handling ([e778bb5](https://github.com/Modest-Human-Brands/mdrive/commit/e778bb5))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.10.2
 
 [compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.1...v0.10.2)
