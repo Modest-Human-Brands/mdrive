@@ -30,7 +30,8 @@ export default defineEventHandler(async (event) => {
 
     const projectKey = notionNormalizeId(projectId)
     const mediaStorage = useStorage<Resource<'media'>>('data:resource:media')
-    const { orgSlug, userId } = getAuth(event)
+    const { orgSlug, memberId } = getAuth(event)
+    const userId = memberId ?? ''
 
     let totalBytes = 0
     const files = []

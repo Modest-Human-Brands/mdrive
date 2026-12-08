@@ -6,30 +6,19 @@ import type { Resource } from '~/server/types'
 import notion from '~/server/utils/notion'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 
+import { authError, getAuth } from '~/server/utils/auth'
+
 type Relation = { relation?: { id: string }[] } | undefined
 
-/** Verified by middleware/org-user.ts. */
-export type Auth = { orgSlug: string; orgId: string; userId: string; userName: string | null; userRole: string | null; kind: 'client' | 'team' }
+export { getAuth } from '~/server/utils/auth'
 
-export function getAuth(event: H3Event): Auth {
-  const auth = (event.context as { auth?: Auth }).auth
-  if (!auth) {
-    throw new HTTPError({ statusCode: 401, statusMessage: 'Not authenticated' })
-  }
-  return auth
-}
-
-/** Team members have a team Role (see TEAM_ROLES in middleware/org-user.ts) on their Organization Member page; everyone else is a client. */
+/** Team members have a team Role on their Organization Member page; everyone else is a client. */
 export function assertTeam(event: H3Event) {
-  if (getAuth(event).kind !== 'team') {
-    throw new HTTPError({ statusCode: 403, statusMessage: 'Only team members can do this' })
-  }
+  if (getAuth(event).kind !== 'team') throw authError(403, 'Forbidden', 'x-user-id', 'Only team members can do this.', 'team_only')
 }
 
 export function assertClient(event: H3Event) {
-  if (getAuth(event).kind !== 'client') {
-    throw new HTTPError({ statusCode: 403, statusMessage: 'Only clients can do this' })
-  }
+  if (getAuth(event).kind !== 'client') throw authError(403, 'Forbidden', 'x-user-id', 'Only clients can do this.', 'client_only')
 }
 
 const relationHas = (relation: Relation, key: string) => !!relation?.relation?.some((r) => notionNormalizeId(r.id) === key)

@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
       'Awaiting'
     )
 
-    await saveReleaseRequest(projectId, { by: getAuth(event).userName ?? 'The client', at: new Date().toISOString() })
+    await saveReleaseRequest(projectId, { by: getAuth(event).name ?? 'The client', at: new Date().toISOString() })
 
     return await releaseOverview(
       projectId,

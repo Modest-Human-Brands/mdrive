@@ -1,5 +1,5 @@
 $kind: http-request
-description: 'Creates an upload batch and returns presigned R2 upload URLs. Requires the x-org-id header (organization slug).'
+description: 'Creates an upload batch and returns presigned R2 upload URLs. Scoped to the organization in x-org-id (its Notion page ID).'
 url: '{{base_url}}/api/media/uploads'
 method: POST
 headers:

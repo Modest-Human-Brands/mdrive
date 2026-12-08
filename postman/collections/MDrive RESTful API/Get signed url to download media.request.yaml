@@ -1,5 +1,5 @@
 $kind: http-request
-description: "Returns presigned download URLs for a project's media (or the given mediaIds). Requires the x-org-id header (organization slug)."
+description: "Returns presigned download URLs for a project's media (or the given mediaIds). Scoped to the organization in x-org-id (its Notion page ID)."
 url: '{{base_url}}/api/media/downloads'
 method: POST
 headers:

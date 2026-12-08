@@ -109,7 +109,7 @@ export default defineEventHandler(async (event) => {
     await uploadMetaStorage.setItem(batchId, {
       projectId,
       // The processor cannot know who uploaded; the verified member name is recorded here instead.
-      uploadedBy: getAuth(event).userName,
+      uploadedBy: getAuth(event).name,
       uploads: initialStatusList,
     })
 

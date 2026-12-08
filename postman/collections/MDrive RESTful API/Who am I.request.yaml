@@ -1,5 +1,5 @@
 $kind: http-request
-description: 'Returns the verified member: organization, user name, role (client or team, team when the member has a Role) and the Role value.'
+description: 'Returns who the caller is: the organization (Notion page ID and Id slug), the member (page ID, linked User page, name and Role) and role (team or client). The same answer in every service.'
 url: '{{base_url}}/api/access'
 method: GET
 order: 9160

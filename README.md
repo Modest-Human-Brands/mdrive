@@ -139,9 +139,9 @@ Configuration is managed via environment variables defined in `.env`:
 
 ## API Specifications
 
-All `/api/**` and `/webhook/**` endpoints (except `GET /api/health`) require an `x-api-key` header matching `NITRO_MDRIVE_PRIVATE_SERVER_VALIDATION_KEY`: missing key returns `401`, wrong key `403`, and an unset server key `500`. `/media/**` is public only for released media (status Release): any other media needs the signed `?exp=&sig=` query the API adds to its `url`/`videoUrl` (HMAC of the slug with `NITRO_MDRIVE_PRIVATE_SERVER_VALIDATION_KEY`, valid 6 hours), otherwise `403`; an unknown slug is `404`.
+All `/api/**` and `/webhook/**` endpoints (except `GET /api/health`) require an `x-api-key` header matching `NITRO_MDRIVE_PRIVATE_SERVER_VALIDATION_KEY`: a missing or wrong key returns `401`, and an unset server key `503`. `/media/**` is public only for released media (status Release): any other media needs the signed `?exp=&sig=` query the API adds to its `url`/`videoUrl` (HMAC of the slug with `NITRO_MDRIVE_PRIVATE_SERVER_VALIDATION_KEY`, valid 6 hours), otherwise `403`; an unknown slug is `404`.
 
-Every `/api/**` endpoint (not `/webhook/**`) also requires `x-org-id` (the organization slug) and `x-user-id` (the Notion User page id). The user must be a **Verified** or **Active** member listed in the organization's `Organization Members` relation (read live from Notion, kept for 30 seconds). A missing header returns `400`; an unknown organization, an unknown user, or a user who is not a verified or active member returns `403`. No extra database id is needed; the integration must have access to the Organization Member database.
+Every `/api/**` endpoint (not `/webhook/**` or `/mcp`) also requires `x-org-id` (the organization's **Notion page ID**) and `x-user-id` (the **Notion page ID of the caller's Organization Member row**, not the User page), checked in order: key (401 when missing or wrong, 503 when the server has none), `x-org-id` and `x-user-id` present and Notion page IDs, 32 hex characters with dashes optional (400 `required` / `invalid_format`), the organization exists (404 `organization_not_found`), and the member is in its `Organization Members` relation with Status Verified or Active (403 `not_a_member`). Errors name the header in `data.errors[{ field, message, code }]`. Organizations and members are read from Notion and kept for 30 seconds. `GET /api/access` returns `{ organization: { id, slug }, member: { id, userId, name, role }, role }`, the same in every service. Storage keys and R2 paths still use the organization's `Id` slug, which the server reads from the organization page. No extra database id is needed; the integration must have access to the Organization and Organization Member databases.
 
 All endpoints return JSON responses unless streaming media content. Route parameters and request bodies are strictly validated with [Zod](https://zod.dev).
 
@@ -222,7 +222,7 @@ Creates a project for the caller's organization with status `Plan` and returns `
 
 #### `GET /api/access` and the release flow
 
-`GET /api/access` returns the verified member (`user`), the `organization` and a `role` of `client` or `team`. A member whose **Role** is set on the Organization Member page is `team`; a member with no Role is a `client`.
+`GET /api/access` returns `{ organization: { id, slug }, member: { id, userId, name, role }, role }`, the same in every service. `role` is `team` when the member's **Role** on the Organization Member page is CEO, Managing Director, System or Marketing and Sales, and `client` otherwise. Team-only and client-only actions answer 403 `team_only` / `client_only`.
 
 | Route                                           | Who    | What                                                                                          |
 | :---------------------------------------------- | :----- | :-------------------------------------------------------------------------------------------- |
@@ -452,7 +452,7 @@ Marks a project review set as finalized in the database by updating the Notion p
 
 #### `POST /api/media/uploads`
 
-Initializes an upload batch transaction. The organization slug is sent in the `x-org-id` header. Automatically generates canonical asset identifiers adhering to `{prefix}-{orgIndex}-{projectIndex}-{mediaIndex}-{versionIndex}.{ext}` and issues direct-to-cloud pre-signed Cloudflare R2 upload URLs.
+Initializes an upload batch transaction. The organization's Notion page ID is sent in the `x-org-id` header. Automatically generates canonical asset identifiers adhering to `{prefix}-{orgIndex}-{projectIndex}-{mediaIndex}-{versionIndex}.{ext}` and issues direct-to-cloud pre-signed Cloudflare R2 upload URLs.
 
 - **Request Body:**
 
@@ -469,7 +469,8 @@ Initializes an upload batch transaction. The organization slug is sent in the `x
   ```bash
   curl -X POST "https://drive.example.com/api/media/uploads" \
     -H "Content-Type: application/json" \
-    -H "x-org-id: red-cat-pictures-3" \
+    -H "x-org-id: <organization page ID>" \
+    -H "x-user-id: <member page ID>" \
     -d '{
       "projectId": "304ee3b0-289a-81f5-9261-c410967f5a36",
       "files": [
@@ -663,7 +664,7 @@ Relocates assets to a target project by re-assigning project relation links in N
 
 #### `POST /api/media/downloads`
 
-Generates temporary, pre-signed download URLs for high-resolution assets stored in Cloudflare R2 (valid for 3,600 seconds). Supports explicit asset selections or project-wide status filters. The organization slug is sent in the `x-org-id` header.
+Generates temporary, pre-signed download URLs for high-resolution assets stored in Cloudflare R2 (valid for 3,600 seconds). Supports explicit asset selections or project-wide status filters. The organization's Notion page ID is sent in the `x-org-id` header.
 
 - **Request Body:**
 
@@ -678,7 +679,8 @@ Generates temporary, pre-signed download URLs for high-resolution assets stored 
   ```bash
   curl -X POST "https://drive.example.com/api/media/downloads" \
     -H "Content-Type: application/json" \
-    -H "x-org-id: red-cat-pictures-3" \
+    -H "x-org-id: <organization page ID>" \
+    -H "x-user-id: <member page ID>" \
     -d '{
       "projectId": "304ee3b0-289a-81f5-9261-c410967f5a36",
       "mediaIds": ["304ee3b0-289a-817e-8f5a-ce45b13ffeaf"],

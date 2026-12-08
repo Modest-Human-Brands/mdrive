@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
     const { file, note } = await readValidatedBody(event, (data) => bodySchema.parse(data))
 
     const media = await cachedMedia(mediaId)
-    const { orgSlug, orgId, userName } = getAuth(event)
+    const { orgSlug, orgId, name: userName } = getAuth(event)
     const versionDbId = notionDbIds().version
 
     // The kind of a file cannot change between versions.

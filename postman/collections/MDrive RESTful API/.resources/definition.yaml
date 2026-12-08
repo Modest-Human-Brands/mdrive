@@ -1,5 +1,39 @@
 $kind: collection
 description: |-
+  # MDrive API
+
+  ## Authentication
+
+  Every protected request sends three headers:
+
+  - `x-api-key`: the service's API key.
+  - `x-org-id`: the **Notion page ID of the organization** (32 hex characters, dashes optional). Not its slug.
+  - `x-user-id`: the **Notion page ID of the caller's Organization Member row** (the page in the organization's "Organization Members" relation, not the User page).
+
+  The server checks them in this order:
+
+  | Check | Status | `code` |
+  |---|---|---|
+  | Key missing or wrong | 401 | `unauthorized` |
+  | No key configured on the server | 503 | `not_configured` |
+  | `x-org-id` or `x-user-id` missing or not a Notion page ID | 400 | `required`, `invalid_format` |
+  | No organization with that page ID | 404 | `organization_not_found` |
+  | Member not in the organization, or not Verified or Active | 403 | `not_a_member` |
+
+  Every error has the same shape: `{ statusCode, statusMessage, message, data: { errors: [{ field, message, code }] } }`, where `field` names the header.
+
+  `GET /api/access` returns who the caller is, the same in every service:
+
+  ```json
+  {
+    "organization": { "id": "<org page ID>", "slug": "<org Id text>" },
+    "member": { "id": "<member page ID>", "userId": "<linked User page ID or null>", "name": "…", "role": "…" },
+    "role": "team | client"
+  }
+  ```
+
+  `role` is `team` when the member's Role is CEO, Managing Director, System or Marketing and Sales, otherwise `client`.
+
   # 🚀 Get started here
 
   This collection guides you through CRUD operations (GET, POST, PUT, DELETE), variables, and tests.

@@ -6,15 +6,15 @@ values:
     type: default
     description: MDrive API base URL
   - key: org_id
-    value: 'red-cat-pictures-3'
+    value: ''
     enabled: true
     type: default
-    description: Organization slug sent as the x-org-id header
+    description: Notion page ID of the organization, sent as the x-org-id header
   - key: user_id
     value: ''
     enabled: true
     type: default
-    description: Notion User page id of a Verified or Active member of the organization, sent as the x-user-id header
+    description: Notion page ID of a Verified or Active Organization Member of the organization (not the User page), sent as the x-user-id header
   - key: api_key
     value: ''
     enabled: true

@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
     await assertMediaAccess(event, mediaIds)
 
     const auth = getAuth(event)
-    const author = { name: auth.userName ?? 'Member', role: auth.userRole ?? 'Member' }
+    const author = { name: auth.name ?? 'Member', role: auth.role ?? 'Member' }
 
     const commentStorage = useStorage('data:comment')
     const createdComments = []

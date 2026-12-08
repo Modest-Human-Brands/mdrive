@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
 
     // Jobs of other organizations or other users look the same as unknown ones.
     const auth = getAuth(event)
-    if (!job || job.orgSlug !== auth.orgSlug || job.userId !== auth.userId) {
+    if (!job || job.orgSlug !== auth.orgSlug || job.userId !== auth.memberId) {
       throw new HTTPError({ statusCode: 404, statusMessage: 'Zip job not found' })
     }
 
