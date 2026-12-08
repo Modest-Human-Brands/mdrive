@@ -1,6 +1,6 @@
 import { HTTPError } from 'nitro/h3'
 import { useRuntimeConfig } from 'nitro/runtime-config'
-import { $fetch } from 'ofetch'
+import http from '~/server/utils/http'
 
 /** `streamPath` is set when MMedia shares a volume with MDrive; `key` is the object in the CDN bucket. */
 export type TransformResult = {
@@ -19,7 +19,7 @@ export default async function mmediaTransform(body: { taskType: 'transform:image
   }
 
   try {
-    return await $fetch<TransformResult>('/media/transform', {
+    return await http<TransformResult>('/media/transform', {
       baseURL: mmediaUrl,
       method: 'POST',
       headers: { 'x-api-key': mmediaApiKey },
