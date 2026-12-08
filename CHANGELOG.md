@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.10.4
+
+[compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.3...v0.10.4)
+
+### 🚀 Enhancements
+
+- Update api doc and auth handling; replace organization slug with Notion page ID in headers ([678b142](https://github.com/Modest-Human-Brands/mdrive/commit/678b142))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.10.3
 
 [compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.2...v0.10.3)
