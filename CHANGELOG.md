@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.10.11
+
+[compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.10...v0.10.11)
+
+### 💅 Refactors
+
+- Improve documentation and logic for CDN URL handling ([84b294d](https://github.com/Modest-Human-Brands/mdrive/commit/84b294d))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.10.10
 
 [compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.9...v0.10.10)
