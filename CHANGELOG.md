@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.10.10
+
+[compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.9...v0.10.10)
+
+### 💅 Refactors
+
+- Tests and utility functions for improved readability and consistency ([1b32e54](https://github.com/Modest-Human-Brands/mdrive/commit/1b32e54))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.10.9
 
 [compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.8...v0.10.9)
