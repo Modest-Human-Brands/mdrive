@@ -12,6 +12,9 @@ const commentSchema = z.object({
     .object({
       x: z.number(),
       y: z.number(),
+      /** Size of a selected area, as percentages of the media; absent for a point */
+      w: z.number().positive().max(100).optional(),
+      h: z.number().positive().max(100).optional(),
     })
     .nullable()
     .optional(),
