@@ -43,10 +43,15 @@ export function renditionFolder(slug: string) {
 /** Where MMedia puts the manifest: `<cacheKey>/<file name without extension>.mpd`. */
 export const manifestKey = (cacheKey: string, mediaOriginId: string) => `${cacheKey}/${path.basename(mediaOriginId, path.extname(mediaOriginId))}.mpd`
 
-/** Public address of a published file on the CDN. */
+/**
+ * Public address of a published file. The CDN bucket's own address (CDN_R2_BUCKET_URL) comes first: DASH segments must
+ * come straight from the CDN. MEDIA_REDIRECT_URL is the media service, which would proxy every segment (slow, jerky);
+ * it is only a last resort when no CDN address is set.
+ */
 export function cdnUrl(key: string) {
   const { mediaRedirectUrl, cdnR2PublicUrl } = useRuntimeConfig().private
-  return `${String(mediaRedirectUrl || cdnR2PublicUrl).replace(/\/+$/, '')}/${key}`
+  if (!cdnR2PublicUrl) console.warn('[rendition] CDN_R2_BUCKET_URL is not set: video segments are served through the media service')
+  return `${String(cdnR2PublicUrl || mediaRedirectUrl).replace(/\/+$/, '')}/${key}`
 }
 
 export async function getRendition(slug: string): Promise<Rendition | undefined> {

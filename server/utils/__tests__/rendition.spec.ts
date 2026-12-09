@@ -15,7 +15,7 @@ vi.mock('nitro/storage', () => ({
 }))
 vi.mock('nitro/runtime-config', () => ({
   useRuntimeConfig: () => ({
-    private: { mediaRedirectUrl: 'https://cdn.example.com/', cdnR2PublicUrl: '' },
+    private: { mediaRedirectUrl: 'https://media.example.com/', cdnR2PublicUrl: 'https://cdn.example.com/' },
   }),
 }))
 
