@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.10.7
+
+[compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.6...v0.10.7)
+
+### 💅 Refactors
+
+- **env:** Remove NITRO_MDRIVE_PRIVATE_NOTION_DB_ID and update references to NOTION_DB_ID ([ac7434a](https://github.com/Modest-Human-Brands/mdrive/commit/ac7434a))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.10.6
 
 [compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.5...v0.10.6)
