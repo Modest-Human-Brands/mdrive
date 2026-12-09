@@ -9,7 +9,14 @@ import notionQueryDb from '~/server/utils/notion-query-db'
 import notionTextStringify from '~/server/utils/notion-text-stringify'
 import resolveExtension from '~/server/utils/resolve-extension'
 
-export type VersionRow = { version: number; filename: string; uploadedBy: string | null; note: string | null; sizeBytes: number | null; createdTime: string }
+export type VersionRow = {
+  version: number
+  filename: string
+  uploadedBy: string | null
+  note: string | null
+  sizeBytes: number | null
+  createdTime: string
+}
 
 export function notionDbIds() {
   const raw = useRuntimeConfig().private.notionDbId

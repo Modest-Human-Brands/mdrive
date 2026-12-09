@@ -26,7 +26,11 @@ export default defineEventHandler(async (event) => {
     return {
       id: media.id,
       url: mediaUrl(properties.Slug.formula.string, undefined, released(properties)),
-      ...(properties.Type?.select?.name?.toLowerCase() === 'video' ? { videoUrl: mediaVideoUrl(properties.Slug.formula.string, undefined, released(properties)) } : {}),
+      ...(properties.Type?.select?.name?.toLowerCase() === 'video'
+        ? {
+            videoUrl: mediaVideoUrl(properties.Slug.formula.string, undefined, released(properties)),
+          }
+        : {}),
       filename: notionTextStringify(properties.Name.title),
       status: properties.Status?.status?.name?.toLowerCase() || 'pending',
       type: properties.Type?.select?.name?.toLowerCase() || 'photo',

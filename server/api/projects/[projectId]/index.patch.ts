@@ -24,7 +24,10 @@ export default defineEventHandler(async (event) => {
     if (!project) throw new HTTPError({ statusCode: 404, statusMessage: 'Project not found' })
 
     // notion.pages.update also refreshes the cached project, so lists show the change at once.
-    await notion.pages.update({ page_id: project.id, properties: { Status: { status: { name: status } } } })
+    await notion.pages.update({
+      page_id: project.id,
+      properties: { Status: { status: { name: status } } },
+    })
 
     return { id: project.id, status }
   } catch (error: any) {

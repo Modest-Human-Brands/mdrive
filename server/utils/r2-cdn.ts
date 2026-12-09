@@ -19,7 +19,9 @@ const r2CdnClientSingleton = () => {
   })
 }
 
-const globalForR2 = globalThis as unknown as { r2CdnGlobal?: ReturnType<typeof r2CdnClientSingleton> }
+const globalForR2 = globalThis as unknown as {
+  r2CdnGlobal?: ReturnType<typeof r2CdnClientSingleton>
+}
 
 const r2Cdn = globalForR2.r2CdnGlobal ?? r2CdnClientSingleton()
 

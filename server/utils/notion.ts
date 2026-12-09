@@ -12,7 +12,10 @@ import notionNormalizeId from '~/server/utils/notion-normalize-id'
  */
 async function writeThrough(page: unknown) {
   try {
-    const record = page as { id?: string; parent?: { data_source_id?: string; database_id?: string } }
+    const record = page as {
+      id?: string
+      parent?: { data_source_id?: string; database_id?: string }
+    }
     const parentId = record.parent?.data_source_id ?? record.parent?.database_id
     if (!record.id || !parentId) return
 
@@ -23,7 +26,11 @@ async function writeThrough(page: unknown) {
 
     const storage = useStorage<Resource>(`data:resource:${type}`)
     const key = notionNormalizeId(record.id)
-    const resource = (await storage.getItem(key)) ?? { type, notificationStatus: false, record: page as never }
+    const resource = (await storage.getItem(key)) ?? {
+      type,
+      notificationStatus: false,
+      record: page as never,
+    }
     resource.record = page as never
     await storage.setItem(key, resource)
     // A release, an undo or a new upload must reach /media at once, not after the release index expires.
@@ -35,7 +42,10 @@ async function writeThrough(page: unknown) {
 }
 
 const notionClientSingleton = () => {
-  const client = new Client({ auth: process.env.NOTION_API_KEY, baseUrl: process.env.NOTION_API_BASE_URL || undefined })
+  const client = new Client({
+    auth: process.env.NOTION_API_KEY,
+    baseUrl: process.env.NOTION_API_BASE_URL || undefined,
+  })
 
   for (const method of ['create', 'update'] as const) {
     const original = client.pages[method].bind(client.pages) as (args: never) => Promise<unknown>

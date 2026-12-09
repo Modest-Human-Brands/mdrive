@@ -19,7 +19,9 @@ const r2DriveClientSingleton = () => {
   })
 }
 
-const globalForR2 = globalThis as unknown as { r2DriveGlobal?: ReturnType<typeof r2DriveClientSingleton> }
+const globalForR2 = globalThis as unknown as {
+  r2DriveGlobal?: ReturnType<typeof r2DriveClientSingleton>
+}
 
 const r2Drive = globalForR2.r2DriveGlobal ?? r2DriveClientSingleton()
 

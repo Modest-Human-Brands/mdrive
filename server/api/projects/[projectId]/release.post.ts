@@ -29,7 +29,10 @@ export default defineEventHandler(async (event) => {
     const holdable = new Set([...awaiting, ...alreadyHeld].map((m) => notionNormalizeId(m.id)))
     const notAwaiting = [...held].filter((id) => !holdable.has(id))
     if (notAwaiting.length > 0) {
-      throw new HTTPError({ statusCode: 409, statusMessage: `${notAwaiting.length} held-back file(s) are not awaiting release` })
+      throw new HTTPError({
+        statusCode: 409,
+        statusMessage: `${notAwaiting.length} held-back file(s) are not awaiting release`,
+      })
     }
 
     const toHold = awaiting.filter((m) => held.has(notionNormalizeId(m.id)))

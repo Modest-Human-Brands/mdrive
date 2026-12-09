@@ -8,8 +8,22 @@ import mediaFacts from '~/server/utils/media-facts'
 import notion from '~/server/utils/notion'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 
-type UploadRow = { uploadId: string; filename: string; status: string; progressPercent: number; mediaId: string | null; error: string | null; metadata?: unknown }
-type BatchData = { projectId: string; uploadedBy?: string | null; versionOf?: string | null; note?: string | null; uploads: UploadRow[] }
+type UploadRow = {
+  uploadId: string
+  filename: string
+  status: string
+  progressPercent: number
+  mediaId: string | null
+  error: string | null
+  metadata?: unknown
+}
+type BatchData = {
+  projectId: string
+  uploadedBy?: string | null
+  versionOf?: string | null
+  note?: string | null
+  uploads: UploadRow[]
+}
 
 export default defineEventHandler(async (event) => {
   try {
@@ -47,7 +61,10 @@ export default defineEventHandler(async (event) => {
     const versiontIndex = Number.parseInt(parts[4], 10)
 
     if ([orgIndex, projectIndex, mediaIndex, versiontIndex].some((n) => Number.isNaN(n))) {
-      throw new HTTPError({ statusCode: 400, statusMessage: 'Filename must look like <kind>-<org>-<project>-<media>-<version>' })
+      throw new HTTPError({
+        statusCode: 400,
+        statusMessage: 'Filename must look like <kind>-<org>-<project>-<media>-<version>',
+      })
     }
 
     // Which upload does this callback belong to? Callbacks may omit the batch.
@@ -83,7 +100,14 @@ export default defineEventHandler(async (event) => {
       if (data?.metadata && uploadRow) uploadRow.metadata = data.metadata
 
       if (status === 'completed' && uploadRow?.status !== 'completed') {
-        await applyNewVersion({ mediaPageId: versionOf, version: versiontIndex, filename, batchData: batchData!, facts: uploadRow?.metadata, versionDbId: notionDbId.version })
+        await applyNewVersion({
+          mediaPageId: versionOf,
+          version: versiontIndex,
+          filename,
+          batchData: batchData!,
+          facts: uploadRow?.metadata,
+          versionDbId: notionDbId.version,
+        })
       }
     } else if (data?.metadata) {
       const notionProperties: any = {
@@ -111,12 +135,24 @@ export default defineEventHandler(async (event) => {
 
     // MMedia sends metadata at 60% and a bare "completed" at the end: that last call is what makes the file reviewable.
     if (!versionOf && !data?.metadata && status === 'completed' && uploadRow?.status !== 'completed' && finalMediaId) {
-      await notion.pages.update({ page_id: finalMediaId, properties: { Status: { status: { name: 'Pending' } } } })
+      await notion.pages.update({
+        page_id: finalMediaId,
+        properties: { Status: { status: { name: 'Pending' } } },
+      })
     }
 
     if (batchData && Array.isArray(batchData.uploads)) {
       batchData.uploads = batchData.uploads.map((upload) =>
-        upload.uploadId === batchRef.uploadId ? { ...upload, ...(versionOf ? { metadata: uploadRow?.metadata } : {}), status, progressPercent, mediaId: finalMediaId ?? upload.mediaId, error } : upload
+        upload.uploadId === batchRef.uploadId
+          ? {
+              ...upload,
+              ...(versionOf ? { metadata: uploadRow?.metadata } : {}),
+              status,
+              progressPercent,
+              mediaId: finalMediaId ?? upload.mediaId,
+              error,
+            }
+          : upload
       )
 
       await uploadMetaStorage.setItem(batchRef.batchId, batchData)
@@ -169,7 +205,13 @@ async function applyNewVersion({
       Media: { relation: [{ id: mediaPageId }] },
       Version: { number: version },
       'File Name': { rich_text: [{ text: { content: filename } }] },
-      ...(batchData.uploadedBy ? { 'Uploaded By': { rich_text: [{ text: { content: batchData.uploadedBy.slice(0, 200) } }] } } : {}),
+      ...(batchData.uploadedBy
+        ? {
+            'Uploaded By': {
+              rich_text: [{ text: { content: batchData.uploadedBy.slice(0, 200) } }],
+            },
+          }
+        : {}),
       ...(batchData.note ? { Note: { rich_text: [{ text: { content: batchData.note.slice(0, 2000) } }] } } : {}),
       ...(sizeBytes ? { Size: { number: sizeBytes } } : {}),
     },

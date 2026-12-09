@@ -22,13 +22,19 @@ export default defineEventHandler(async (event) => {
 
     const unknown = [...wanted].filter((id) => !byKey.has(id))
     if (unknown.length > 0) {
-      throw new HTTPError({ statusCode: 404, statusMessage: 'Some files do not belong to this project' })
+      throw new HTTPError({
+        statusCode: 404,
+        statusMessage: 'Some files do not belong to this project',
+      })
     }
 
     // Files already awaiting are accepted too, so a request that failed halfway can be sent again.
     const notApproved = [...wanted].filter((id) => !['approved', 'awaiting'].includes(byKey.get(id)!.status))
     if (notApproved.length > 0) {
-      throw new HTTPError({ statusCode: 409, statusMessage: `${notApproved.length} file(s) are not approved, so they cannot be requested for release` })
+      throw new HTTPError({
+        statusCode: 409,
+        statusMessage: `${notApproved.length} file(s) are not approved, so they cannot be requested for release`,
+      })
     }
 
     await setMediaStatus(
@@ -36,7 +42,10 @@ export default defineEventHandler(async (event) => {
       'Awaiting'
     )
 
-    await saveReleaseRequest(projectId, { by: getAuth(event).name ?? 'The client', at: new Date().toISOString() })
+    await saveReleaseRequest(projectId, {
+      by: getAuth(event).name ?? 'The client',
+      at: new Date().toISOString(),
+    })
 
     return await releaseOverview(
       projectId,

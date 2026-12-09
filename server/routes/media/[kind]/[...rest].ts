@@ -18,17 +18,19 @@ import r2Drive from '~/server/utils/r2-drive'
 import r2GetAllFiles from '~/server/utils/r2-get-all-files'
 import r2GetFileStream from '~/server/utils/r2-get-file-stream'
 import r2GetPresignedDownloadUrl from '~/server/utils/r2-get-presigned-download-url'
-import { startRendition } from '~/server/utils/rendition'
+import { renditionFolder, startRendition } from '~/server/utils/rendition'
 import { generateMpd } from '~/server/utils/generate-mpd'
 import mmediaTransform from '~/server/utils/mmedia-transform'
 import openTransformResult from '~/server/utils/open-transform-result'
 import r2Cdn from '~/server/utils/r2-cdn'
 import isMediaReleased from '~/server/utils/media-release'
+import { isCachedFile } from '~/server/utils/cached-file'
 import { verifyMediaSignature } from '~/server/utils/media-signature'
 import { splitMediaRest } from '~/server/utils/service-media'
 
 /** How long the redirect to the original stays valid. */
-const ORIGINAL_LINK_SECONDS = 3600
+/** The original is served by a private link that is renewed on each request, so it can be short-lived. */
+const ORIGINAL_LINK_SECONDS = 600
 
 function normalizeArgs(rawArgs: string) {
   const decodedArgs = decodeURIComponent(rawArgs || '')
@@ -57,7 +59,9 @@ function supportsMimeType(mime: string, accept: string) {
   return accept.includes(mime)
 }
 
-function negotiateImageFormat(event: H3Event<EventHandlerRequest>): { format: 'avif' | 'webp' | 'jpeg' } {
+function negotiateImageFormat(event: H3Event<EventHandlerRequest>): {
+  format: 'avif' | 'webp' | 'jpeg'
+} {
   let format: 'avif' | 'webp' | 'jpeg' = 'jpeg'
 
   const acceptHeader = event.req.headers.get('accept') || ''
@@ -180,7 +184,10 @@ export default defineEventHandler(async (event) => {
       const released = await isMediaReleased(mediaId)
       if (released === undefined) throw new HTTPError({ statusCode: 404, statusMessage: 'Media not found' })
       if (!released) {
-        throw new HTTPError({ statusCode: 403, statusMessage: 'This media is not published; use the signed URL from the API' })
+        throw new HTTPError({
+          statusCode: 403,
+          statusMessage: 'This media is not published; use the signed URL from the API',
+        })
       }
     }
 
@@ -206,7 +213,12 @@ export default defineEventHandler(async (event) => {
       event.res.headers.set('vary', 'accept')
       event.res.headers.set('content-type', contentType)
 
-      const cacheKey = buildCacheKey({ kind, source: mediaId, args: JSON.stringify(modifiers), ext: modifiers.format as string })
+      const cacheKey = buildCacheKey({
+        kind,
+        source: mediaId,
+        args: JSON.stringify(modifiers),
+        ext: modifiers.format as string,
+      })
       const cachePath = `./static/${cacheKey}`
 
       // FS cache
@@ -283,7 +295,7 @@ export default defineEventHandler(async (event) => {
       const cachePath = `./static/${cacheKey}`
 
       // FS cache
-      if (await fs.hasItem(cacheKey)) {
+      if (isCachedFile(cachePath)) {
         const metaData = await fs.getMeta(cacheKey)
         const byteLength = metaData.size as number
 
@@ -461,7 +473,7 @@ export default defineEventHandler(async (event) => {
         event.res.headers.set('content-type', contentType)
 
         // FS cache
-        if (await fs.hasItem(cacheKey)) {
+        if (isCachedFile(cachePath)) {
           const metaData = await fs.getMeta(cacheKey)
           const data = {
             stream: createReadStream(cachePath),
@@ -500,7 +512,7 @@ export default defineEventHandler(async (event) => {
           throw new HTTPError({ statusCode: 404, message: '🚧 Missing media' })
         }
 
-        void startRendition(mediaId, { cacheKey, mediaOriginId, modifiers })
+        void startRendition(mediaId, { cacheKey: renditionFolder(mediaId), mediaOriginId, modifiers })
 
         const { driveR2Endpoint, driveR2Bucket } = useRuntimeConfig().private
         const original = await r2GetPresignedDownloadUrl(r2Drive, `${driveR2Endpoint}/${driveR2Bucket}`, mediaOriginId, ORIGINAL_LINK_SECONDS)

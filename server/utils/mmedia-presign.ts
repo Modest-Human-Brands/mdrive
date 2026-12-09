@@ -7,7 +7,11 @@ import mmediaRequest from '~/server/utils/mmedia-request'
  */
 export default async function mmediaPresign(files: { key: string; mimeType: string }[]): Promise<Map<string, string>> {
   const result = await mmediaRequest<{ uploads: { key: string; uploadUrl: string }[] }>('/upload/presign', { method: 'POST', body: { files }, what: 'Cannot start the upload' })
-  if (!result) throw new HTTPError({ statusCode: 502, statusMessage: 'Cannot start the upload: MMedia gave no upload URLs' })
+  if (!result)
+    throw new HTTPError({
+      statusCode: 502,
+      statusMessage: 'Cannot start the upload: MMedia gave no upload URLs',
+    })
 
   return new Map(result.uploads.map((u) => [u.key, u.uploadUrl]))
 }

@@ -7,10 +7,17 @@ const storage = {
   getItems: vi.fn(async (keys: string[]) => keys.map((key) => ({ key, value: records.get(key) }))),
 }
 vi.mock('nitro/storage', () => ({ useStorage: () => storage }))
-vi.mock('nitro/runtime-config', () => ({ useRuntimeConfig: () => ({ public: { mediaUrl: 'https://drive.test' }, private: { serverValidationKey: 'k' } }) }))
+vi.mock('nitro/runtime-config', () => ({
+  useRuntimeConfig: () => ({
+    public: { mediaUrl: 'https://drive.test' },
+    private: { serverValidationKey: 'k' },
+  }),
+}))
 
 const released = new Map<string, boolean>()
-vi.mock('~/server/utils/media-release', () => ({ default: async (slug: string) => released.get(slug) }))
+vi.mock('~/server/utils/media-release', () => ({
+  default: async (slug: string) => released.get(slug),
+}))
 
 const { default: listRoute } = await import('../../api/service/projects/[projectId]/media.get')
 const { default: oneRoute } = await import('../../api/service/media/[mediaId].get')
@@ -39,7 +46,9 @@ const media = (id: string, slug: string, status: string) => ({
 beforeEach(() => {
   records.clear()
   released.clear()
-  records.set('p1', { record: { id: 'p1', properties: { Slug: { formula: { string: 'proj' } } } } })
+  records.set('p1', {
+    record: { id: 'p1', properties: { Slug: { formula: { string: 'proj' } } } },
+  })
   records.set('m1', media('m1', 'live', 'Release'))
   records.set('m2', media('m2', 'draft', 'Approved'))
   released.set('live', true)
@@ -54,7 +63,10 @@ describe('service media routes', () => {
   })
 
   it('serves a released media and hides an unreleased one', async () => {
-    expect((await call(oneRoute, { mediaId: 'm1' })).body).toMatchObject({ slug: 'live', path: '/media/image/live' })
+    expect((await call(oneRoute, { mediaId: 'm1' })).body).toMatchObject({
+      slug: 'live',
+      path: '/media/image/live',
+    })
     await expect(call(oneRoute, { mediaId: 'm2' })).rejects.toMatchObject({ status: 404 })
   })
 

@@ -11,7 +11,12 @@ vi.mock('nitro/storage', () => ({ useStorage: () => storage }))
 const { default: isMediaReleased, forgetMediaReleases } = await import('../media-release')
 
 function setMedia(id: string, slug: string, status: string) {
-  pages.set(id, { type: 'media', record: { properties: { Slug: { formula: { string: slug } }, Status: { status: { name: status } } } } })
+  pages.set(id, {
+    type: 'media',
+    record: {
+      properties: { Slug: { formula: { string: slug } }, Status: { status: { name: status } } },
+    },
+  })
 }
 
 beforeEach(() => {

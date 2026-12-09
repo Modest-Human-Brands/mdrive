@@ -34,7 +34,15 @@ export const zipJobStorage = () => useStorage<ZipJob>('data:zip-job')
 
 /** Asks MMedia to build the zip of these processed files. */
 export const startZip = (job: ZipJob, files: ZipFile[]) =>
-  mmediaRequest('/zip', { method: 'POST', body: { jobId: job.jobId, orgSlug: job.orgSlug, projectKey: job.projectId, files }, what: 'Cannot start the zip' })
+  mmediaRequest('/zip', {
+    method: 'POST',
+    body: { jobId: job.jobId, orgSlug: job.orgSlug, projectKey: job.projectId, files },
+    what: 'Cannot start the zip',
+  })
 
 /** State of a zip at MMedia; null when MMedia no longer has it (finished long ago and deleted). */
-export const zipStatus = (jobId: string) => mmediaRequest<ZipStatus>(`/zip/${encodeURIComponent(jobId)}`, { what: 'Cannot read the zip', notFound: true })
+export const zipStatus = (jobId: string) =>
+  mmediaRequest<ZipStatus>(`/zip/${encodeURIComponent(jobId)}`, {
+    what: 'Cannot read the zip',
+    notFound: true,
+  })

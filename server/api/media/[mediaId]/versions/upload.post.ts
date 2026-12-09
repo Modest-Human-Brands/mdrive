@@ -12,7 +12,10 @@ import mmediaPresign from '~/server/utils/mmedia-presign'
 import reserveIndex from '~/server/utils/reserve-index'
 import { uploadFileSchema } from '~/server/utils/upload-file-schema'
 
-const bodySchema = z.object({ file: uploadFileSchema, note: z.string().trim().max(1000).optional() })
+const bodySchema = z.object({
+  file: uploadFileSchema,
+  note: z.string().trim().max(1000).optional(),
+})
 
 /**
  * Starts a new version of a file: returns a presigned upload URL for the next version number.
@@ -32,7 +35,10 @@ export default defineEventHandler(async (event) => {
     // The kind of a file cannot change between versions.
     const kind = media.properties.Type?.select?.name?.toLowerCase() === 'video' ? 'video' : 'photo'
     if ((file.mimeType.startsWith('video/') ? 'video' : 'photo') !== kind) {
-      throw new HTTPError({ statusCode: 400, statusMessage: `A new version of a ${kind} must be a ${kind}` })
+      throw new HTTPError({
+        statusCode: 400,
+        statusMessage: `A new version of a ${kind} must be a ${kind}`,
+      })
     }
 
     const projectPageId = media.properties.Project?.relation?.[0]?.id
@@ -40,14 +46,19 @@ export default defineEventHandler(async (event) => {
     const org = (await useStorage<Resource<'organization'>>('data:resource:organization').getItem(notionNormalizeId(orgId)))?.record
     const mediaIndex = (media.properties as Record<string, any>).Index?.number
     if (!project?.properties?.Index?.number || !org?.properties?.Index?.number || !mediaIndex) {
-      throw new HTTPError({ statusCode: 409, statusMessage: 'The organization, project and media need an Index in Notion before versions can be uploaded' })
+      throw new HTTPError({
+        statusCode: 409,
+        statusMessage: 'The organization, project and media need an Index in Notion before versions can be uploaded',
+      })
     }
 
     const rows = await versionRows(media.id)
     const current = currentVersionRow(media)
     // The cache can lag behind a version that just finished, so the page's own Version Index is read live,
     // and numbers already handed out to uploads in progress are never reused.
-    const livePage = (await notion.pages.retrieve({ page_id: media.id })) as unknown as { properties: Record<string, any> }
+    const livePage = (await notion.pages.retrieve({ page_id: media.id })) as unknown as {
+      properties: Record<string, any>
+    }
     const liveVersion = Number(livePage.properties['Version Index']?.number ?? current.version)
     const version = await reserveIndex(`version:${notionNormalizeId(media.id)}`, Math.max(current.version, liveVersion, ...rows.map((r) => r.version)))
 
@@ -74,7 +85,11 @@ export default defineEventHandler(async (event) => {
 
     const objectKey = `upload/${orgSlug}/${projectKey}/${newFilename}`
     const uploadUrl = (await mmediaPresign([{ key: objectKey, mimeType: file.mimeType }])).get(objectKey)
-    if (!uploadUrl) throw new HTTPError({ statusCode: 502, statusMessage: 'Cannot start the upload: MMedia gave no upload URL' })
+    if (!uploadUrl)
+      throw new HTTPError({
+        statusCode: 502,
+        statusMessage: 'Cannot start the upload: MMedia gave no upload URL',
+      })
 
     const batchId = `batch_${randomUUID().slice(0, 8)}`
     const uploadId = `up_${randomUUID().slice(0, 8)}`
@@ -85,7 +100,16 @@ export default defineEventHandler(async (event) => {
       uploadedBy: userName,
       versionOf: media.id,
       note: note ?? null,
-      uploads: [{ uploadId, filename: newFilename, status: 'pending', progressPercent: 0, mediaId: media.id, error: null }],
+      uploads: [
+        {
+          uploadId,
+          filename: newFilename,
+          status: 'pending',
+          progressPercent: 0,
+          mediaId: media.id,
+          error: null,
+        },
+      ],
     })
 
     return { batchId, version, uploads: [{ filename: newFilename, uploadId, uploadUrl }] }

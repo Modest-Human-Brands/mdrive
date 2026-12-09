@@ -64,7 +64,10 @@ export default function mediaFacts(meta: any, uploadedBy?: string | null): Recor
   if (Number.isFinite(durationSec) && durationSec > 0) properties.Duration = { number: durationSec }
 
   const uploader = [uploadedBy, meta.uploadedBy].find((v) => typeof v === 'string' && v.trim())
-  if (uploader) properties['Uploaded By'] = { rich_text: [{ text: { content: uploader.trim().slice(0, 200) } }] }
+  if (uploader)
+    properties['Uploaded By'] = {
+      rich_text: [{ text: { content: uploader.trim().slice(0, 200) } }],
+    }
 
   // MMedia sends `exif`; older senders put the same keys at the top level.
   const exifSource = meta.exif && typeof meta.exif === 'object' ? meta.exif : meta
@@ -72,7 +75,12 @@ export default function mediaFacts(meta: any, uploadedBy?: string | null): Recor
   const rawLocation = exifSource.location ?? format.location
   // MMedia sends GPS as {lat, lng}; the Location text is only a place name, the coordinates go to `gps`.
   const hasGps = rawLocation && typeof rawLocation === 'object' && Number.isFinite(rawLocation.lat) && Number.isFinite(rawLocation.lng)
-  const gps = hasGps ? { lat: Number(Number(rawLocation.lat).toFixed(5)), lng: Number(Number(rawLocation.lng).toFixed(5)) } : undefined
+  const gps = hasGps
+    ? {
+        lat: Number(Number(rawLocation.lat).toFixed(5)),
+        lng: Number(Number(rawLocation.lng).toFixed(5)),
+      }
+    : undefined
   const location = typeof rawLocation === 'string' ? rawLocation : undefined
 
   // Technical facts for the "More" row: video codec, bit depth and frame rate.
@@ -81,7 +89,18 @@ export default function mediaFacts(meta: any, uploadedBy?: string | null): Recor
   const fps = Number(meta.stream?.frameRate)
   const frameRate = Number.isFinite(fps) && fps > 0 ? Math.round(fps * 100) / 100 : undefined
 
-  const exif = { camera, lens, shutter, iso, colorProfile, location, gps, codec, bitDepth, frameRate }
+  const exif = {
+    camera,
+    lens,
+    shutter,
+    iso,
+    colorProfile,
+    location,
+    gps,
+    codec,
+    bitDepth,
+    frameRate,
+  }
   if (Object.values(exif).some((v) => v !== undefined && v !== null && v !== '')) {
     const exifJson = JSON.stringify(exif)
     // A Notion text chunk holds 2000 characters; the fixed keys stay well under that.

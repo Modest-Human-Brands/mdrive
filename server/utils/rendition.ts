@@ -1,8 +1,9 @@
+import { createHmac } from 'node:crypto'
 import path from 'node:path'
 import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
 
-import mmediaTransform from '~/server/utils/mmedia-transform'
+import mmediaTransform, { mmediaTransformStatus } from '~/server/utils/mmedia-transform'
 
 export type RenditionState = 'processing' | 'ready' | 'failed'
 
@@ -12,6 +13,11 @@ export interface Rendition {
   at: number
   /** Key of the DASH manifest in the CDN bucket; its segments sit beside it. */
   manifest: string
+  /** MMedia's job for this media while it is processing */
+  jobId?: string
+  /** Percent done (0 to 100) and seconds left, as last reported by MMedia */
+  progress?: number
+  etaSec?: number
   error?: string
 }
 
@@ -23,6 +29,16 @@ const running = new Set<string>()
 
 /** MMedia publishes the manifest after every segment, so finding it means the video is complete. */
 const hasManifest = (key: string) => useStorage('cdnR2').hasItem(key)
+
+/**
+ * Folder of a media's DASH files on the CDN. The secret part is an HMAC of the slug that only this service can compute:
+ * the address never changes (so the CDN caches it for good) yet cannot be guessed for a media that is not released.
+ * It is handed out only after the usual access check.
+ */
+export function renditionFolder(slug: string) {
+  const secret = createHmac('sha256', String(useRuntimeConfig().private.serverValidationKey)).update(`rendition|${slug}`).digest('hex').slice(0, 24)
+  return `cache/video/${slug}-${secret}`
+}
 
 /** Where MMedia puts the manifest: `<cacheKey>/<file name without extension>.mpd`. */
 export const manifestKey = (cacheKey: string, mediaOriginId: string) => `${cacheKey}/${path.basename(mediaOriginId, path.extname(mediaOriginId))}.mpd`
@@ -36,17 +52,58 @@ export function cdnUrl(key: string) {
 export async function getRendition(slug: string): Promise<Rendition | undefined> {
   const entry = await store().getItem(slug)
   if (!entry) return undefined
+  if (entry.state !== 'processing') return entry
 
-  if (entry.state === 'processing') {
-    // The request to MMedia may have timed out while the job went on: the manifest tells whether it finished.
-    if (await hasManifest(entry.manifest)) {
+  // The manifest is published last, so finding it means the video is complete whatever the job says.
+  if (await hasManifest(entry.manifest)) {
+    const ready: Rendition = { state: 'ready', at: Date.now(), manifest: entry.manifest }
+    await store().setItem(slug, ready)
+    return ready
+  }
+
+  if (entry.jobId) {
+    let job
+    try {
+      job = await mmediaTransformStatus(entry.jobId)
+    } catch {
+      return entry // MMedia is unreachable for now: keep what we know
+    }
+    if (!job) {
+      // MMedia forgot the job (a restart): nothing is working on it any more
+      const failed: Rendition = {
+        state: 'failed',
+        at: Date.now(),
+        manifest: entry.manifest,
+        error: 'The optimiser lost this job. Try again.',
+      }
+      await store().setItem(slug, failed)
+      return failed
+    }
+    if (job.status === 'error') {
+      const failed: Rendition = {
+        state: 'failed',
+        at: Date.now(),
+        manifest: entry.manifest,
+        error: job.error || 'Optimising failed',
+      }
+      await store().setItem(slug, failed)
+      return failed
+    }
+    if (job.status === 'done') {
       const ready: Rendition = { state: 'ready', at: Date.now(), manifest: entry.manifest }
       await store().setItem(slug, ready)
       return ready
     }
-    if (!running.has(slug) && Date.now() - entry.at > STALE_MS) return undefined
+    const next: Rendition = {
+      ...entry,
+      progress: job.progress ?? entry.progress,
+      etaSec: job.etaSec,
+    }
+    await store().setItem(slug, next)
+    return next
   }
-  return entry
+
+  return !running.has(slug) && Date.now() - entry.at > STALE_MS ? undefined : entry
 }
 
 /**
@@ -64,16 +121,33 @@ export async function startRendition(slug: string, task: { cacheKey: string; med
   }
 
   running.add(slug)
-  await store().setItem(slug, { state: 'processing', at: Date.now(), manifest })
+  await store().setItem(slug, { state: 'processing', at: Date.now(), manifest, progress: 0 })
 
-  void mmediaTransform({ taskType: 'transform:video', payload: task })
-    .then(() => store().setItem(slug, { state: 'ready', at: Date.now(), manifest }))
-    .catch(async (error: { statusMessage?: string; message?: string }) => {
-      // MMedia answers 504 when the job outlasts its wait, but the job goes on: stay processing and let the manifest decide.
-      if (error?.statusMessage === 'MMedia answered 504') return
-      await store().setItem(slug, { state: 'failed', at: Date.now(), manifest, error: error?.statusMessage || error?.message || 'Transform failed' })
+  try {
+    // MMedia answers at once with a job id; getRendition follows the job from there.
+    const { jobId } = await mmediaTransform({
+      taskType: 'transform:video',
+      payload: task,
+      wait: false,
     })
-    .finally(() => running.delete(slug))
+    if (!jobId) throw new Error('MMedia gave no job id')
+    await store().setItem(slug, {
+      state: 'processing',
+      at: Date.now(),
+      manifest,
+      jobId,
+      progress: 0,
+    })
+  } catch (error: any) {
+    await store().setItem(slug, {
+      state: 'failed',
+      at: Date.now(),
+      manifest,
+      error: error?.statusMessage || error?.message || 'Transform failed',
+    })
+  } finally {
+    running.delete(slug)
+  }
 }
 
 /** Marks a media for a fresh attempt (the viewer's Retry). */

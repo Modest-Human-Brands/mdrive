@@ -31,7 +31,10 @@ const PRIVATE = {
 } as const
 
 export default definePlugin(() => {
-  const config = useRuntimeConfig() as { public: Record<string, string>; private: Record<string, string> }
+  const config = useRuntimeConfig() as {
+    public: Record<string, string>
+    private: Record<string, string>
+  }
 
   for (const [key, name] of Object.entries(PRIVATE)) {
     // The app-specific name wins over any generic NITRO_PRIVATE_* one: in a shared stack env file the generic

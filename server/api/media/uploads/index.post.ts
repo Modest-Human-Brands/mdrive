@@ -13,7 +13,10 @@ import mmediaPresign from '~/server/utils/mmedia-presign'
 import reserveIndex from '~/server/utils/reserve-index'
 import { MAX_FILES_PER_BATCH, uploadFileSchema } from '~/server/utils/upload-file-schema'
 
-const uploadSchema = z.object({ projectId: z.string(), files: z.array(uploadFileSchema).min(1).max(MAX_FILES_PER_BATCH) })
+const uploadSchema = z.object({
+  projectId: z.string(),
+  files: z.array(uploadFileSchema).min(1).max(MAX_FILES_PER_BATCH),
+})
 
 export default defineEventHandler(async (event) => {
   try {
@@ -34,7 +37,10 @@ export default defineEventHandler(async (event) => {
     const projectKey = notionNormalizeId(projectId)
     const org = orgs.find((o) => o.id === orgPageId)
     if (!org?.properties?.Index?.number) {
-      throw new HTTPError({ statusCode: 409, statusMessage: 'Organization has no Index in Notion, so file names cannot be generated' })
+      throw new HTTPError({
+        statusCode: 409,
+        statusMessage: 'Organization has no Index in Notion, so file names cannot be generated',
+      })
     }
     const orgIndexStr = String(org.properties.Index.number).padStart(4, '0')
 
@@ -56,7 +62,12 @@ export default defineEventHandler(async (event) => {
     const firstIndex = await reserveIndex(`media:${projectKey}`, highest, files.length)
     let currentMediaCount = firstIndex - 1
 
-    const uploadsResponse: { filename: string; uploadId: string; uploadUrl: string; key?: string }[] = []
+    const uploadsResponse: {
+      filename: string
+      uploadId: string
+      uploadUrl: string
+      key?: string
+    }[] = []
     const signing: { key: string; mimeType: string }[] = []
     const initialStatusList = []
 

@@ -17,6 +17,10 @@ export const uploadFileSchema = z
     const ext = file.filename.split('.').pop()?.toLowerCase() ?? ''
     const allowed = file.mimeType.startsWith('video/') ? VIDEO_EXTENSIONS : PHOTO_EXTENSIONS
     if (!allowed.has(ext)) {
-      ctx.addIssue({ code: 'custom', path: ['filename'], message: `.${ext} is not a supported ${file.mimeType.split('/')[0]} file type` })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['filename'],
+        message: `.${ext} is not a supported ${file.mimeType.split('/')[0]} file type`,
+      })
     }
   })

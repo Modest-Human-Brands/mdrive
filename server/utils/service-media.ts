@@ -9,10 +9,20 @@ type MediaRecord = Resource<'media'>['record']
 export type ServiceMediaKind = 'image' | 'video'
 
 /** Rendition the stable public path serves when it names no transform arguments (same defaults as `media-url.ts`). */
-export const DEFAULT_ARGS: Record<ServiceMediaKind, string> = { image: 's_810x1080', video: 's_1280x720' }
+export const DEFAULT_ARGS: Record<ServiceMediaKind, string> = {
+  image: 's_810x1080',
+  video: 's_1280x720',
+}
 
 /** Pixel height of the short side for each Resolution bucket in Notion. */
-const SHORT_SIDE: Record<string, number> = { '4320p': 4320, '2160p': 2160, '1440p': 1440, '1080p': 1080, '720p': 720, '480p': 480 }
+const SHORT_SIDE: Record<string, number> = {
+  '4320p': 4320,
+  '2160p': 2160,
+  '1440p': 1440,
+  '1080p': 1080,
+  '720p': 720,
+  '480p': 480,
+}
 
 export const mediaKindOf = (properties: MediaRecord['properties']): ServiceMediaKind => (properties.Type?.select?.name?.toLowerCase() === 'video' ? 'video' : 'image')
 

@@ -10,7 +10,13 @@ import notionTextStringify from '~/server/utils/notion-text-stringify'
 
 export type ReleaseState = 'approved' | 'awaiting' | 'held' | 'release'
 
-type MediaPage = { id: string; properties: { Name?: { title: { plain_text: string }[] }; Status?: { status?: { name?: string } } } }
+type MediaPage = {
+  id: string
+  properties: {
+    Name?: { title: { plain_text: string }[] }
+    Status?: { status?: { name?: string } }
+  }
+}
 
 /**
  * Files of a project read straight from Notion (the synced cache can lag behind approvals).
@@ -61,12 +67,18 @@ export async function setMediaStatus(ids: string[], status: 'Approved' | 'Awaiti
   let done = 0
   try {
     await forEachLimited(ids, async (id) => {
-      await notion.pages.update({ page_id: id, properties: { Status: { status: { name: status } } } })
+      await notion.pages.update({
+        page_id: id,
+        properties: { Status: { status: { name: status } } },
+      })
       done += 1
     })
   } catch (error: any) {
     console.error('[project-media] status update failed', error)
-    throw new HTTPError({ statusCode: 502, statusMessage: `Notion did not accept every update (${done} of ${ids.length} changed). Try the same request again.` })
+    throw new HTTPError({
+      statusCode: 502,
+      statusMessage: `Notion did not accept every update (${done} of ${ids.length} changed). Try the same request again.`,
+    })
   }
 }
 
@@ -74,7 +86,9 @@ export async function setMediaStatus(ids: string[], status: 'Approved' | 'Awaiti
 export async function liveMediaStatuses(ids: string[]) {
   const statuses = new Map<string, string>()
   await forEachLimited(ids, async (id) => {
-    const page = (await notion.pages.retrieve({ page_id: id })) as unknown as { properties: { Status?: { status?: { name?: string } } } }
+    const page = (await notion.pages.retrieve({ page_id: id })) as unknown as {
+      properties: { Status?: { status?: { name?: string } } }
+    }
     statuses.set(id, page.properties.Status?.status?.name?.toLowerCase() ?? 'pending')
   })
   return statuses

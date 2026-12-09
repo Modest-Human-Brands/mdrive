@@ -21,6 +21,9 @@ export default defineEventHandler(async (event) => {
     return null
   } catch (error: any) {
     console.error('API /media/[mediaId]/rendition DELETE Error:', error)
-    throw new HTTPError({ statusCode: error.statusCode || 500, statusMessage: error.statusMessage || 'Internal Server Error' })
+    throw new HTTPError({
+      statusCode: error.statusCode || 500,
+      statusMessage: error.statusMessage || 'Internal Server Error',
+    })
   }
 })

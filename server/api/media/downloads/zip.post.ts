@@ -25,7 +25,10 @@ export default defineEventHandler(async (event) => {
 
     const unique = [...new Set(mediaIds.map((id) => notionNormalizeId(id)))]
     if (unique.length > ZIP_MAX_FILES) {
-      throw new HTTPError({ statusCode: 413, statusMessage: `A zip holds at most ${ZIP_MAX_FILES} files. Download in parts.` })
+      throw new HTTPError({
+        statusCode: 413,
+        statusMessage: `A zip holds at most ${ZIP_MAX_FILES} files. Download in parts.`,
+      })
     }
 
     const projectKey = notionNormalizeId(projectId)
@@ -38,7 +41,10 @@ export default defineEventHandler(async (event) => {
     for (const key of unique) {
       const media = (await mediaStorage.getItem(key))?.record
       if (!media || !media.properties.Project?.relation?.some((r) => notionNormalizeId(r.id) === projectKey)) {
-        throw new HTTPError({ statusCode: 404, statusMessage: 'Some files do not belong to this project' })
+        throw new HTTPError({
+          statusCode: 404,
+          statusMessage: 'Some files do not belong to this project',
+        })
       }
 
       const filename = notionTextStringify(media.properties.Name?.title)
@@ -50,10 +56,20 @@ export default defineEventHandler(async (event) => {
     }
 
     if (totalBytes > ZIP_MAX_BYTES) {
-      throw new HTTPError({ statusCode: 413, statusMessage: 'These files are larger than 2 GB in total. Download in parts.' })
+      throw new HTTPError({
+        statusCode: 413,
+        statusMessage: 'These files are larger than 2 GB in total. Download in parts.',
+      })
     }
 
-    const job: ZipJob = { jobId: `zip_${randomUUID().replaceAll('-', '').slice(0, 12)}`, orgSlug, projectId: projectKey, userId, fileCount: files.length, createdAt: Date.now() }
+    const job: ZipJob = {
+      jobId: `zip_${randomUUID().replaceAll('-', '').slice(0, 12)}`,
+      orgSlug,
+      projectId: projectKey,
+      userId,
+      fileCount: files.length,
+      createdAt: Date.now(),
+    }
     await zipJobStorage().setItem(job.jobId, job)
 
     // MMedia builds the zip and keeps the file; a job it never accepted is forgotten again.

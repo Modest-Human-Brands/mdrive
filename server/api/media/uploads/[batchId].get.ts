@@ -26,13 +26,30 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    const batch = batchData as { projectId: string; uploads: { uploadId: string; filename: string; status: string; progressPercent: number; mediaId: string | null; error: string | null }[] }
+    const batch = batchData as {
+      projectId: string
+      uploads: {
+        uploadId: string
+        filename: string
+        status: string
+        progressPercent: number
+        mediaId: string | null
+        error: string | null
+      }[]
+    }
     await assertProjectAccess(event, batch.projectId)
 
     // Only what the client needs: stored metadata, notes and the uploader stay on the server.
     return {
       projectId: batch.projectId,
-      uploads: batch.uploads.map(({ uploadId, filename, status, progressPercent, mediaId, error }) => ({ uploadId, filename, status, progressPercent, mediaId, error })),
+      uploads: batch.uploads.map(({ uploadId, filename, status, progressPercent, mediaId, error }) => ({
+        uploadId,
+        filename,
+        status,
+        progressPercent,
+        mediaId,
+        error,
+      })),
     }
   } catch (error: any) {
     console.error('API /media/uploads/[batchId] GET Error:', error)

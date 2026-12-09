@@ -22,10 +22,19 @@ export default defineEventHandler(async (event) => {
     return {
       state: rendition?.state ?? 'none',
       ...(rendition?.state === 'ready' ? { manifestUrl: cdnUrl(rendition.manifest) } : {}),
+      ...(rendition?.state === 'processing'
+        ? {
+            progress: rendition.progress ?? 0,
+            ...(rendition.etaSec === undefined ? {} : { etaSec: rendition.etaSec }),
+          }
+        : {}),
       ...(rendition?.error ? { error: rendition.error } : {}),
     }
   } catch (error: any) {
     console.error('API /media/[mediaId]/rendition GET Error:', error)
-    throw new HTTPError({ statusCode: error.statusCode || 500, statusMessage: error.statusMessage || 'Internal Server Error' })
+    throw new HTTPError({
+      statusCode: error.statusCode || 500,
+      statusMessage: error.statusMessage || 'Internal Server Error',
+    })
   }
 })

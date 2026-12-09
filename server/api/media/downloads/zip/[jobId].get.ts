@@ -20,17 +20,33 @@ export default defineEventHandler(async (event) => {
 
     const remote = await zipStatus(jobId)
     if (!remote) {
-      throw new HTTPError({ statusCode: 410, statusMessage: 'This zip has expired. Build it again.' })
+      throw new HTTPError({
+        statusCode: 410,
+        statusMessage: 'This zip has expired. Build it again.',
+      })
     }
 
     if (remote.state === 'ready' && remote.key) {
       const { driveR2Endpoint, driveR2Bucket } = useRuntimeConfig().private
       const url = await r2GetPresignedDownloadUrl(r2Drive, `${driveR2Endpoint}/${driveR2Bucket}`, remote.key, ZIP_LINK_SECONDS)
 
-      return { jobId, state: remote.state, fileCount: remote.fileCount, bytes: remote.bytes, url, expiresIn: ZIP_LINK_SECONDS, availableUntil: remote.availableUntil }
+      return {
+        jobId,
+        state: remote.state,
+        fileCount: remote.fileCount,
+        bytes: remote.bytes,
+        url,
+        expiresIn: ZIP_LINK_SECONDS,
+        availableUntil: remote.availableUntil,
+      }
     }
 
-    return { jobId, state: remote.state, fileCount: job.fileCount, ...(remote.state === 'failed' ? { error: 'The zip could not be built. Try again.' } : {}) }
+    return {
+      jobId,
+      state: remote.state,
+      fileCount: job.fileCount,
+      ...(remote.state === 'failed' ? { error: 'The zip could not be built. Try again.' } : {}),
+    }
   } catch (error: any) {
     console.error('API /media/downloads/zip/[jobId] GET Error:', error)
 

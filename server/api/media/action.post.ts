@@ -72,7 +72,10 @@ export default defineEventHandler(async (event) => {
         const current = await liveMediaStatuses(body.mediaIds)
         const locked = [...current.values()].filter((s) => ['awaiting', 'held', 'release', 'archive'].includes(s))
         if (locked.length > 0) {
-          throw new HTTPError({ statusCode: 409, statusMessage: `${locked.length} file(s) are in the release flow or archived and cannot be changed here` })
+          throw new HTTPError({
+            statusCode: 409,
+            statusMessage: `${locked.length} file(s) are in the release flow or archived and cannot be changed here`,
+          })
         }
 
         await Promise.all(
@@ -147,7 +150,10 @@ export default defineEventHandler(async (event) => {
             properties['Project Slug'] = {
               ...properties['Project Slug'],
               type: 'rollup',
-              rollup: { type: 'array', array: [{ type: 'formula', formula: { type: 'string', string: targetSlug } }] },
+              rollup: {
+                type: 'array',
+                array: [{ type: 'formula', formula: { type: 'string', string: targetSlug } }],
+              },
             }
             await mediaStorage.setItem(key, cached)
           })

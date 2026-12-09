@@ -43,7 +43,12 @@ export const toUuid = (id: string) =>
 
 /** The one error shape of every service: `data.errors[{ field, message, code }]`. */
 export function authError(statusCode: number, statusMessage: string, field: string, message: string, code: string) {
-  const error = new HTTPError({ statusCode, statusMessage, message, data: { errors: [{ field, message, code }] } })
+  const error = new HTTPError({
+    statusCode,
+    statusMessage,
+    message,
+    data: { errors: [{ field, message, code }] },
+  })
   error.stack = undefined
   return error
 }
@@ -95,7 +100,13 @@ interface Organization {
 
 type RichText = { plain_text?: string; text?: { content?: string } }[]
 /** The Notion properties read here, of the Organization and Organization Member pages. */
-type Property = { relation?: { id: string }[]; status?: { name?: string } | null; select?: { name?: string } | null; rich_text?: RichText; title?: RichText }
+type Property = {
+  relation?: { id: string }[]
+  status?: { name?: string } | null
+  select?: { name?: string } | null
+  rich_text?: RichText
+  title?: RichText
+}
 type Properties = Record<string, Property | undefined>
 const textOf = (property: { rich_text?: RichText; title?: RichText } | undefined) =>
   (property?.rich_text ?? property?.title ?? [])
@@ -121,14 +132,26 @@ function loadOrganization(orgId: string): Promise<Organization | null> {
 
     const relation: { id: string }[] = properties['Organization Members'].relation ?? []
     // One lookup per member. A relation lists at most 25 pages, far above the size of an organization here.
-    const pages = await Promise.all(relation.map(({ id }) => notion.pages.retrieve({ page_id: id }) as unknown as Promise<{ id: string; properties: Properties }>))
+    const pages = await Promise.all(
+      relation.map(
+        ({ id }) =>
+          notion.pages.retrieve({ page_id: id }) as unknown as Promise<{
+            id: string
+            properties: Properties
+          }>
+      )
+    )
     const members = new Map<string, Member>()
     for (const member of pages) {
       const p = member.properties ?? {}
       const status = (p.Status?.status?.name ?? p.Status?.select?.name ?? '').toLowerCase()
       if (!MEMBER_STATUSES.has(status)) continue
       const user = p.User?.relation?.[0]?.id as string | undefined
-      members.set(toUuid(member.id), { name: textOf(p.Name) || null, role: p.Role?.select?.name ?? null, userPageId: user ? toUuid(user) : null })
+      members.set(toUuid(member.id), {
+        name: textOf(p.Name) || null,
+        role: p.Role?.select?.name ?? null,
+        userPageId: user ? toUuid(user) : null,
+      })
     }
     return { id: toUuid(page.id), slug: textOf(properties.Id) || toUuid(page.id), members }
   })()
@@ -167,13 +190,33 @@ async function organizationOf(orgId: string) {
  * `orgFallback` is used when there is no `x-org-id` header (webhooks that pass the organization in their URL).
  */
 export async function resolveAuth(event: H3Event, kind: Exclude<RouteKind, 'public'>, orgFallback?: string | null): Promise<Auth> {
-  if (kind === 'service') return { actor: 'service', orgId: '', orgSlug: '', memberId: null, userPageId: null, name: null, role: null, kind: null }
+  if (kind === 'service')
+    return {
+      actor: 'service',
+      orgId: '',
+      orgSlug: '',
+      memberId: null,
+      userPageId: null,
+      name: null,
+      role: null,
+      kind: null,
+    }
 
   const orgId = readId(event, 'x-org-id', orgFallback)
   // A `system` route still acts for a member when one is named.
   const memberId = kind === 'user' || event.req.headers.get('x-user-id') ? readId(event, 'x-user-id') : null
   const org = await organizationOf(orgId)
-  if (!memberId) return { actor: 'system', orgId: org.id, orgSlug: org.slug, memberId: null, userPageId: null, name: null, role: null, kind: null }
+  if (!memberId)
+    return {
+      actor: 'system',
+      orgId: org.id,
+      orgSlug: org.slug,
+      memberId: null,
+      userPageId: null,
+      name: null,
+      role: null,
+      kind: null,
+    }
 
   const member = org.members.get(memberId)
   if (!member) throw authError(403, 'Forbidden', 'x-user-id', 'This member is not a verified or active member of the organization.', 'not_a_member')

@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('nitro/runtime-config', () => ({ useRuntimeConfig: () => ({ public: { mediaUrl: 'https://drive.test/' }, private: { serverValidationKey: 'k' } }) }))
+vi.mock('nitro/runtime-config', () => ({
+  useRuntimeConfig: () => ({
+    public: { mediaUrl: 'https://drive.test/' },
+    private: { serverValidationKey: 'k' },
+  }),
+}))
 
 const { dimensionsOf, previewUrl, releasedServiceMedia, splitMediaRest, toServiceMedia } = await import('../service-media')
 
@@ -41,7 +46,13 @@ describe('releasedServiceMedia', () => {
 
 describe('toServiceMedia', () => {
   it('describes a photo', () => {
-    expect(toServiceMedia(media('shot', 'Release', { Description: { rich_text: [{ plain_text: 'A harbour', text: { content: 'A harbour' } }] } }))).toMatchObject({
+    expect(
+      toServiceMedia(
+        media('shot', 'Release', {
+          Description: { rich_text: [{ plain_text: 'A harbour', text: { content: 'A harbour' } }] },
+        })
+      )
+    ).toMatchObject({
       id: 'id-shot',
       slug: 'shot',
       kind: 'image',
@@ -56,13 +67,28 @@ describe('toServiceMedia', () => {
   })
 
   it('adds duration for video only and uses the video path', () => {
-    const video = toServiceMedia(media('clip', 'Release', { Type: { select: { name: 'Video' } }, Duration: { number: 12.5 }, Name: { title: [{ plain_text: 'clip.mp4' }] } }))
-    expect(video).toMatchObject({ kind: 'video', path: '/media/video/clip', mime: 'video/mp4', duration: 12.5 })
+    const video = toServiceMedia(
+      media('clip', 'Release', {
+        Type: { select: { name: 'Video' } },
+        Duration: { number: 12.5 },
+        Name: { title: [{ plain_text: 'clip.mp4' }] },
+      })
+    )
+    expect(video).toMatchObject({
+      kind: 'video',
+      path: '/media/video/clip',
+      mime: 'video/mp4',
+      duration: 12.5,
+    })
     expect(toServiceMedia(media('p', 'Release'))).not.toHaveProperty('duration')
   })
 
   it('leaves unknown dimensions and alt null', () => {
-    expect(toServiceMedia(media('x', 'Release', { Resolution: undefined }))).toMatchObject({ width: null, height: null, alt: null })
+    expect(toServiceMedia(media('x', 'Release', { Resolution: undefined }))).toMatchObject({
+      width: null,
+      height: null,
+      alt: null,
+    })
   })
 })
 
@@ -74,8 +100,15 @@ describe('dimensionsOf', () => {
 
 describe('splitMediaRest', () => {
   it('keeps <args>/<slug> and gives a bare slug the default rendition', () => {
-    expect(splitMediaRest('image', 's_100x100/abc')).toMatchObject({ rawArgs: 's_100x100', rawMediaId: 'abc', canonicalRest: 's_100x100/abc' })
-    expect(splitMediaRest('image', 'abc')).toMatchObject({ rawMediaId: 'abc', canonicalRest: 's_810x1080/abc' })
+    expect(splitMediaRest('image', 's_100x100/abc')).toMatchObject({
+      rawArgs: 's_100x100',
+      rawMediaId: 'abc',
+      canonicalRest: 's_100x100/abc',
+    })
+    expect(splitMediaRest('image', 'abc')).toMatchObject({
+      rawMediaId: 'abc',
+      canonicalRest: 's_810x1080/abc',
+    })
     expect(splitMediaRest('video', 'abc').canonicalRest).toBe('s_1280x720/abc')
   })
 })

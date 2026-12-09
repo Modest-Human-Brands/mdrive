@@ -73,7 +73,10 @@ export default defineEventHandler(async (event) => {
         },
         awaitingReview,
         previewImages: projectAssets
-          .map(({ properties }) => ({ slug: properties.Slug.formula.string, isReleased: released(properties) }))
+          .map(({ properties }) => ({
+            slug: properties.Slug.formula.string,
+            isReleased: released(properties),
+          }))
           .filter(({ slug }) => slug)
           // Unreleased media is served only with a signed query, which the web app keeps on the preview URL.
           .map(({ slug, isReleased }) => (isReleased ? slug : `${slug}${mediaSignatureQuery(slug)}`))

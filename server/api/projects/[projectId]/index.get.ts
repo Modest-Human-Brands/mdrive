@@ -24,14 +24,39 @@ export default defineEventHandler(async (event) => {
     const allMedia = (await mediaStorage.getItems(mediaKeys)).flatMap(({ value }) => value?.record || [])
     const projectMedia = allMedia.filter(({ properties }) => properties['Project Slug']?.rollup?.array[0]?.formula?.string === project.record.properties.Slug.formula.string)
 
-    const baseApproval = () => ({ total: 0, plan: 0, pending: 0, approved: 0, rejected: 0, awaiting: 0, held: 0, release: 0, archive: 0 })
+    const baseApproval = () => ({
+      total: 0,
+      plan: 0,
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+      awaiting: 0,
+      held: 0,
+      release: 0,
+      archive: 0,
+    })
 
     const stats = {
       totals: { count: 0, storageBytes: 0, humanReadableStorage: '0 Bytes' },
       breakdown: {
-        photo: { count: 0, storageBytes: 0, humanReadableStorage: '0 Bytes', approval: baseApproval() },
-        video: { count: 0, storageBytes: 0, humanReadableStorage: '0 Bytes', approval: baseApproval() },
-        audio: { count: 0, storageBytes: 0, humanReadableStorage: '0 Bytes', approval: baseApproval() },
+        photo: {
+          count: 0,
+          storageBytes: 0,
+          humanReadableStorage: '0 Bytes',
+          approval: baseApproval(),
+        },
+        video: {
+          count: 0,
+          storageBytes: 0,
+          humanReadableStorage: '0 Bytes',
+          approval: baseApproval(),
+        },
+        audio: {
+          count: 0,
+          storageBytes: 0,
+          humanReadableStorage: '0 Bytes',
+          approval: baseApproval(),
+        },
       },
     }
 
