@@ -7,7 +7,6 @@ import { useRuntimeConfig } from 'nitro/runtime-config'
  * empty config. Runs first (file name), before the other plugins read the config.
  */
 const PRIVATE = {
-  notionDbId: 'NOTION_DB_ID',
   syncIntervalSeconds: 'SYNC_INTERVAL_SECONDS',
   mmediaUrl: 'MMEDIA_URL',
   mmediaApiKey: 'MMEDIA_API_KEY',
@@ -41,8 +40,8 @@ export default definePlugin(() => {
     if (value) config.private[key] = value
   }
 
-  // Shared, unscoped Notion database map (the app-specific name above still wins).
-  if (process.env.NOTION_DB_ID && !process.env.NITRO_MDRIVE_PRIVATE_NOTION_DB_ID) config.private.notionDbId = process.env.NOTION_DB_ID
+  // The Notion database map is shared by every service, so it is the unscoped NOTION_DB_ID.
+  if (process.env.NOTION_DB_ID) config.private.notionDbId = process.env.NOTION_DB_ID
 
   const mediaUrl = process.env.NITRO_MDRIVE_PUBLIC_MEDIA_URL
   if (mediaUrl) config.public.mediaUrl = mediaUrl

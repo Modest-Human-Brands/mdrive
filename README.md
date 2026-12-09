@@ -113,7 +113,7 @@ Configuration is managed via environment variables defined in `.env`:
 | :------------------------------------------------ | :------------ | :------: | :--------------------------------------------------------------------------------------------------------- |
 | `NODE_ENV`                                        | `string`      |    No    | Runtime environment (`development` or `production`). Default: `development`.                               |
 | `NOTION_API_KEY`                                  | `string`      | **Yes**  | Notion integration secret key for querying and updating records.                                           |
-| `NITRO_MDRIVE_PRIVATE_NOTION_DB_ID`               | `JSON string` | **Yes**  | JSON mapping of database IDs: `{"organization":"...","project":"...","media":"...","contact":"..."}`.      |
+| `NOTION_DB_ID`                                    | `JSON string` | **Yes**  | JSON mapping of database IDs: `{"organization":"...","project":"...","media":"...","contact":"..."}`.      |
 | `NITRO_MDRIVE_PUBLIC_SITE_URL`                    | `string`      |    No    | Base public URL of the application.                                                                        |
 | `NITRO_MDRIVE_PUBLIC_MEDIA_URL`                   | `string`      |    No    | Origin that serves `/media/**` (MDrive or the CDN in front of it). Empty gives relative `/media/...` URLs. |
 | `NITRO_MDRIVE_PRIVATE_MMEDIA_URL`                 | `string`      | **Yes**  | Base URL of the MMedia transform service.                                                                  |
@@ -245,7 +245,7 @@ Other callers get `403`. The Media **Status** property needs the `Awaiting` and 
 
 #### Versions
 
-Versions of a file are rows in a separate **Media Version** Notion database (properties `Name`, `Media` relation, `Version`, `File Name`, `Uploaded By`, `Note`, `Size`). Add its data source id to `NITRO_MDRIVE_PRIVATE_NOTION_DB_ID` as `version`, and share the database with the integration. The media keeps its id and always shows the newest version.
+Versions of a file are rows in a separate **Media Version** Notion database (properties `Name`, `Media` relation, `Version`, `File Name`, `Uploaded By`, `Note`, `Size`). Add its data source id to `NOTION_DB_ID` as `version`, and share the database with the integration. The media keeps its id and always shows the newest version.
 
 | Route                                      | What                                                                                                                                         |
 | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |

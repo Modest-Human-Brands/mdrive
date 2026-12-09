@@ -52,7 +52,7 @@ export default defineConfig({
       mediaUrl: process.env.NITRO_MDRIVE_PUBLIC_MEDIA_URL || '',
     },
     private: {
-      notionDbId: process.env.NITRO_MDRIVE_PRIVATE_NOTION_DB_ID || process.env.NOTION_DB_ID || '',
+      notionDbId: process.env.NOTION_DB_ID || '',
       syncIntervalSeconds: process.env.NITRO_MDRIVE_PRIVATE_SYNC_INTERVAL_SECONDS || '',
       mmediaUrl: process.env.NITRO_MDRIVE_PRIVATE_MMEDIA_URL || '',
       mmediaApiKey: process.env.NITRO_MDRIVE_PRIVATE_MMEDIA_API_KEY || '',

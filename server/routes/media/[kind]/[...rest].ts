@@ -1,4 +1,4 @@
-import { defineEventHandler, getQuery, getValidatedRouterParams, H3Event, HTTPError, redirect, type EventHandlerRequest } from 'nitro/h3'
+import { defineEventHandler, getQuery, getValidatedRouterParams, H3Event, HTTPError, type EventHandlerRequest } from 'nitro/h3'
 import { defineCachedFunction } from 'nitro/cache'
 import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
@@ -159,10 +159,9 @@ export const syncDrive = defineCachedFunction(
 
 export default defineEventHandler(async (event) => {
   try {
-    const config = useRuntimeConfig()
     const { kind, rest } = await getValidatedRouterParams(event, z.object({ kind: z.enum(['image', 'audio', 'video']), rest: z.string().min(1) }).parse)
     // `/media/<kind>/<slug>` is the stable public path (default rendition); `<args>/<slug>` names the transform.
-    const { rawArgs, rawMediaId, canonicalRest } = splitMediaRest(kind, rest)
+    const { rawArgs, rawMediaId } = splitMediaRest(kind, rest)
     const mediaId = rawMediaId.replace(/\.[^.]+$/, '')
 
     // Published (status Release) media is public. Anything else needs the signed, expiring query the API puts on its URLs.
@@ -179,11 +178,6 @@ export default defineEventHandler(async (event) => {
         throw new HTTPError({ statusCode: 403, statusMessage: 'This media is not published; use the signed URL from the API' })
       }
     }
-
-    /*    TEMP    */
-    // Redirect the client to the asset on the CDN (302: temporary)
-    return redirect(`${config.private.mediaRedirectUrl}/media/${kind}/${canonicalRest}`, 302)
-    /*    TEMP    */
 
     if (!mediaId) new HTTPError({ statusCode: 400, message: 'Missing media mediaId' })
 
