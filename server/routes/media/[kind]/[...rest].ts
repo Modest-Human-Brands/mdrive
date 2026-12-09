@@ -251,12 +251,6 @@ export default defineEventHandler(async (event) => {
 
       consola.warn('⚠️ Image Cache MISS', { cacheKey, mediaId, mediaOriginId })
 
-      // const { result: data } = await executeTask<{
-      //   streamPath: string
-      //   contentType: string
-      //   byteLength: number
-      // }>('transform:image', { payload: { cacheKey, mediaOriginId, modifiers } })
-
       const data = await mmediaTransform({
         taskType: 'transform:image',
         payload: { cacheKey, mediaOriginId, modifiers },
@@ -266,8 +260,7 @@ export default defineEventHandler(async (event) => {
       return await openTransformResult(data)
     } // Pipeline of audio
     else if (kind === 'audio') {
-      // const cacheKey = buildCacheKey({ kind, source: mediaId, args:JSON.stringify(modifiers), ext: 'mp3' })
-      // const cachePath = `./static/${cacheKey}`
+      // Audio is not transformed yet: no pipeline in MMedia
     } // Pipeline of video
     /* else {
       const modifiers = parseIpxArgs(args)
@@ -435,8 +428,6 @@ export default defineEventHandler(async (event) => {
         console.log('Manifest File')
 
         event.res.headers.set('content-type', 'text/plain')
-
-        // const [minRes = 360, maxRes = 1920] = modifiers.resize.split('-').map((item) => parseInt(item) || undefined)
 
         const mpd = await generateMpd({
           mediaId,

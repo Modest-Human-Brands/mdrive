@@ -29,11 +29,9 @@ ENV NODE_ENV=production
 ENV NITRO_APP_VERSION=$VERSION
 ENV NITRO_APP_BUILD_TIME=$BUILD_TIME
 
-ENV PORT=3004
-
-EXPOSE 3004
+EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD wget -qO- http://localhost:3004/api/health || exit 1
+  CMD wget -qO- http://localhost:3000/api/health || exit 1
 
 ENTRYPOINT ["bun", ".output/server/index.mjs"]
