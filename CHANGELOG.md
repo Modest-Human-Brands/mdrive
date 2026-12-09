@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.10.6
+
+[compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.5...v0.10.6)
+
+### 💅 Refactors
+
+- **env:** Remove unused NOTION_API_BASE_URL variable and update port in Dockerfile ([d471b09](https://github.com/Modest-Human-Brands/mdrive/commit/d471b09))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.10.5
 
 [compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.4...v0.10.5)
