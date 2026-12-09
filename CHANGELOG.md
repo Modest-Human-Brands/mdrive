@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.10.5
+
+[compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.4...v0.10.5)
+
+### 🚀 Enhancements
+
+- **api:** Add support for MWap read-only service key and media preview URLs ([f074f9f](https://github.com/Modest-Human-Brands/mdrive/commit/f074f9f))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.10.4
 
 [compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.3...v0.10.4)
