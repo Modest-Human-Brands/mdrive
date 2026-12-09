@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.10.8
+
+[compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.7...v0.10.8)
+
+### 🚀 Enhancements
+
+- **rendition:** Implement rendition management and retrieval APIs ([f21f47c](https://github.com/Modest-Human-Brands/mdrive/commit/f21f47c))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.10.7
 
 [compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.6...v0.10.7)
