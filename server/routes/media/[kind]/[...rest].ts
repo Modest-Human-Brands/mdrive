@@ -1,4 +1,4 @@
-import { defineEventHandler, getQuery, getValidatedRouterParams, H3Event, HTTPError, type EventHandlerRequest } from 'nitro/h3'
+import { defineEventHandler, getQuery, getValidatedRouterParams, H3Event, HTTPError, redirect, type EventHandlerRequest } from 'nitro/h3'
 import { defineCachedFunction } from 'nitro/cache'
 import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
@@ -17,6 +17,8 @@ import parseIpxArgs from '~/server/utils/parse-ipx-args'
 import r2Drive from '~/server/utils/r2-drive'
 import r2GetAllFiles from '~/server/utils/r2-get-all-files'
 import r2GetFileStream from '~/server/utils/r2-get-file-stream'
+import r2GetPresignedDownloadUrl from '~/server/utils/r2-get-presigned-download-url'
+import { startRendition } from '~/server/utils/rendition'
 import { generateMpd } from '~/server/utils/generate-mpd'
 import mmediaTransform from '~/server/utils/mmedia-transform'
 import openTransformResult from '~/server/utils/open-transform-result'
@@ -24,6 +26,9 @@ import r2Cdn from '~/server/utils/r2-cdn'
 import isMediaReleased from '~/server/utils/media-release'
 import { verifyMediaSignature } from '~/server/utils/media-signature'
 import { splitMediaRest } from '~/server/utils/service-media'
+
+/** How long the redirect to the original stays valid. */
+const ORIGINAL_LINK_SECONDS = 3600
 
 function normalizeArgs(rawArgs: string) {
   const decodedArgs = decodeURIComponent(rawArgs || '')
@@ -179,7 +184,7 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    if (!mediaId) new HTTPError({ statusCode: 400, message: 'Missing media mediaId' })
+    if (!mediaId) throw new HTTPError({ statusCode: 400, message: 'Missing media mediaId' })
 
     const args = normalizeArgs(rawArgs!)
 
@@ -240,7 +245,7 @@ export default defineEventHandler(async (event) => {
 
       const mediaOriginId = (await syncDrive())[mediaId]
       if (!mediaOriginId) {
-        new HTTPError({ statusCode: 404, message: '🚧 Missing media' })
+        throw new HTTPError({ statusCode: 404, message: '🚧 Missing media' })
       }
 
       consola.warn('⚠️ Image Cache MISS', { cacheKey, mediaId, mediaOriginId })
@@ -489,7 +494,20 @@ export default defineEventHandler(async (event) => {
           return toClient
         }
 
-        throw new HTTPError({ statusCode: 400, message: 'Missing media mediaId' })
+        // No optimised file yet: play the original while MMedia makes one (the viewer shows the progress).
+        const mediaOriginId = (await syncDrive())[mediaId]
+        if (!mediaOriginId) {
+          throw new HTTPError({ statusCode: 404, message: '🚧 Missing media' })
+        }
+
+        void startRendition(mediaId, { cacheKey, mediaOriginId, modifiers })
+
+        const { driveR2Endpoint, driveR2Bucket } = useRuntimeConfig().private
+        const original = await r2GetPresignedDownloadUrl(r2Drive, `${driveR2Endpoint}/${driveR2Bucket}`, mediaOriginId, ORIGINAL_LINK_SECONDS)
+
+        // The link expires and the rendition replaces the original later: never cache this answer.
+        event.res.headers.set('cache-control', 'private, no-store')
+        return redirect(original, 302)
 
         /*  const stream = Readable.toWeb(createReadStream(data.streamPath))
          const [storageStream, responseStream] = stream.tee()
