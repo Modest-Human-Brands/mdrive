@@ -1,0 +1,12 @@
+$kind: http-request
+description: 'One released media by Notion media page UUID. 404 when the media is not released.'
+url: '{{base_url}}/api/service/media/:mediaId'
+method: GET
+pathVariables:
+  mediaId: 024ee3b0-289a-82fb-bcd0-01f8024c64e1
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Released media or 404", function () { pm.expect([200, 404]).to.include(pm.response.code); });
+    language: text/javascript
+order: 2000

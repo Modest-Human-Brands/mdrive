@@ -1,0 +1,12 @@
+$kind: collection
+description: "MWap's read-only service key (`wap_api_key`). Only /api/service/** accepts it; send no x-org-id or x-user-id."
+auth:
+  type: apikey
+  credentials:
+    - key: key
+      value: x-api-key
+    - key: value
+      value: '{{wap_api_key}}'
+    - key: in
+      value: header
+order: 1100

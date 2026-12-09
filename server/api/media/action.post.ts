@@ -4,6 +4,7 @@ import { useStorage } from 'nitro/storage'
 import notion from '~/server/utils/notion'
 import { assertMediaAccess, assertProjectAccess, assertTeam } from '~/server/utils/org-access'
 import { liveMediaStatuses } from '~/server/utils/project-media'
+import { forgetMediaReleases } from '~/server/utils/media-release'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 import type { Resource } from '~/server/types'
 
@@ -50,6 +51,7 @@ export default defineEventHandler(async (event) => {
         // The synced cache never drops pages, so take them out here; otherwise lists show them until a restart.
         const mediaStorage = useStorage<Resource<'media'>>('data:resource:media')
         await Promise.all(body.mediaIds.map((id) => mediaStorage.removeItem(notionNormalizeId(id))))
+        forgetMediaReleases()
 
         return {
           success: true,
@@ -150,6 +152,7 @@ export default defineEventHandler(async (event) => {
             await mediaStorage.setItem(key, cached)
           })
         )
+        forgetMediaReleases()
 
         return {
           success: true,

@@ -20,3 +20,8 @@ values:
     enabled: true
     type: secret
     description: Value of NITRO_MDRIVE_PRIVATE_SERVER_VALIDATION_KEY sent as x-api-key
+  - key: wap_api_key
+    value: ''
+    enabled: true
+    type: secret
+    description: Value of NITRO_MDRIVE_PRIVATE_WAP_API_KEY, MWap read-only key sent as x-api-key to /api/service/**

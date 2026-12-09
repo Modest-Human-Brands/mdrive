@@ -3,6 +3,7 @@ import { useRuntimeConfig } from 'nitro/runtime-config'
 import { useStorage } from 'nitro/storage'
 
 import type { NotionDB, Resource, ResourceType } from '~/server/types'
+import { forgetMediaReleases } from '~/server/utils/media-release'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 
 /**
@@ -25,6 +26,8 @@ async function writeThrough(page: unknown) {
     const resource = (await storage.getItem(key)) ?? { type, notificationStatus: false, record: page as never }
     resource.record = page as never
     await storage.setItem(key, resource)
+    // A release, an undo or a new upload must reach /media at once, not after the release index expires.
+    if (type === 'media') forgetMediaReleases()
   } catch (error) {
     // The next sync fixes the cache; a failed write-through must never fail the request.
     console.warn('[notion] cache write-through failed', error)

@@ -177,6 +177,18 @@ API Endpoints Index
     └── GET  /media/:kind/**
 ```
 
+#### MWap service routes (`/api/service/**`)
+
+MWap reads media with its own read-only key, `NITRO_MDRIVE_PRIVATE_WAP_API_KEY`, sent as `x-api-key`. That key opens `/api/service/**` and nothing else, and the main key does not open these routes. They need no `x-org-id` or `x-user-id`. A published site may only reference released media (status Release), so these routes return only that:
+
+| Route                                        | What                                                                                                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/service/projects/:projectId/media` | `{ data, totalItems }` of the project's released media.                                                                                                                               |
+| `GET /api/service/media/:mediaId`            | One released media; `404` when it is not released.                                                                                                                                    |
+| `GET /api/service/media/:mediaId/preview`    | **Editor preview only.** Any media, plus `released`, a signed `previewUrl` (6 h, `cache-control: private, no-store` at `/media`) and `expiresInSeconds`. Never store it in site data. |
+
+Each item is `{ id, slug, kind: "image" | "video", path, mime, width, height, duration? (video), title, alt, updatedAt }`. `path` is the stable public path `/media/<kind>/<slug>`: no `exp`, `sig` or version. For released media it answers `public, max-age=31536000, immutable` and 302-redirects to the CDN. `width` and `height` are derived from the Notion Resolution and Aspect ratio facts (a layout hint, not the file's exact pixels); `alt` is the media page's `Description`, else null.
+
 ---
 
 ### 1. System & MCP Layer

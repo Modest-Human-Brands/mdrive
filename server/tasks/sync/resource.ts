@@ -5,6 +5,7 @@ import pThrottle from 'p-throttle'
 import pRetry from 'p-retry'
 
 import type { NotionDB, Resource } from '~/server/types'
+import { forgetMediaReleases } from '~/server/utils/media-release'
 import notion from '~/server/utils/notion'
 import notionNormalizeId from '~/server/utils/notion-normalize-id'
 import notionQueryDb from '~/server/utils/notion-query-db'
@@ -69,6 +70,7 @@ export default defineTask({
             await resourceStorage.setItem(normalizedId, resource)
           })
         )
+        if (type === 'media') forgetMediaReleases()
       } else {
         console.warn(`Notion fetch failed for ${type}:`, res.reason)
       }

@@ -23,6 +23,7 @@ import openTransformResult from '~/server/utils/open-transform-result'
 import r2Cdn from '~/server/utils/r2-cdn'
 import isMediaReleased from '~/server/utils/media-release'
 import { verifyMediaSignature } from '~/server/utils/media-signature'
+import { splitMediaRest } from '~/server/utils/service-media'
 
 function normalizeArgs(rawArgs: string) {
   const decodedArgs = decodeURIComponent(rawArgs || '')
@@ -160,23 +161,28 @@ export default defineEventHandler(async (event) => {
   try {
     const config = useRuntimeConfig()
     const { kind, rest } = await getValidatedRouterParams(event, z.object({ kind: z.enum(['image', 'audio', 'video']), rest: z.string().min(1) }).parse)
-    const [rawArgs, rawMediaId] = rest.split('/')
-    const mediaId = rawMediaId!.replace(/\.[^.]+$/, '')
+    // `/media/<kind>/<slug>` is the stable public path (default rendition); `<args>/<slug>` names the transform.
+    const { rawArgs, rawMediaId, canonicalRest } = splitMediaRest(kind, rest)
+    const mediaId = rawMediaId.replace(/\.[^.]+$/, '')
 
     // Published (status Release) media is public. Anything else needs the signed, expiring query the API puts on its URLs.
-    const released = await isMediaReleased(mediaId)
-    if (released === undefined) throw new HTTPError({ statusCode: 404, statusMessage: 'Media not found' })
-    if (!released) {
-      const { exp, sig } = getQuery(event)
-      if (!verifyMediaSignature(mediaId, exp, sig)) {
+    // The signature is checked first: the app's own URLs carry one, so they never need the release lookup.
+    const { exp, sig } = getQuery(event)
+    if (verifyMediaSignature(mediaId, exp, sig)) {
+      event.res.headers.set('cache-control', 'private, no-store')
+    } else {
+      // Released media is public and cacheable for a year; the 302 below carries this header.
+      event.res.headers.set('cache-control', 'public, max-age=31536000, immutable')
+      const released = await isMediaReleased(mediaId)
+      if (released === undefined) throw new HTTPError({ statusCode: 404, statusMessage: 'Media not found' })
+      if (!released) {
         throw new HTTPError({ statusCode: 403, statusMessage: 'This media is not published; use the signed URL from the API' })
       }
-      event.res.headers.set('cache-control', 'private, no-store')
     }
 
     /*    TEMP    */
     // Redirect the client to the asset on the CDN (302: temporary)
-    return redirect(`${config.private.mediaRedirectUrl}/media/${kind}/${rest}`, 302)
+    return redirect(`${config.private.mediaRedirectUrl}/media/${kind}/${canonicalRest}`, 302)
     /*    TEMP    */
 
     if (!mediaId) new HTTPError({ statusCode: 400, message: 'Missing media mediaId' })

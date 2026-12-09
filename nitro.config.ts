@@ -35,7 +35,10 @@ export default defineConfig({
        region: '',
      }, */
   },
+  // The web apps call the API from their own origins, so /api answers cross-origin requests; /media also serves
+  // images to other sites. The cors rule also answers the OPTIONS preflights itself (204, before the auth middleware).
   routeRules: {
+    '/api/**': { cors: true },
     '/media/**': { cors: true },
   },
   // Scoped per the repo convention: NITRO_MDRIVE_(PUBLIC|PRIVATE)_* (shared names such as NOTION_DB_ID stay unprefixed).
@@ -56,6 +59,7 @@ export default defineConfig({
       mconnectUrl: process.env.NITRO_MDRIVE_PRIVATE_MCONNECT_URL || '',
       mediaRedirectUrl: process.env.NITRO_MDRIVE_PRIVATE_MEDIA_REDIRECT_URL || '',
       serverValidationKey: process.env.NITRO_MDRIVE_PRIVATE_SERVER_VALIDATION_KEY || '',
+      wapApiKey: process.env.NITRO_MDRIVE_PRIVATE_WAP_API_KEY || '',
       steganographyKey: process.env.NITRO_MDRIVE_PRIVATE_STEGANOGRAPHY_KEY || '',
       cdnR2AccessKeyId: process.env.NITRO_MDRIVE_PRIVATE_CDN_R2_ACCESS_KEY_ID || '',
       cdnR2SecretAccessKey: process.env.NITRO_MDRIVE_PRIVATE_CDN_R2_SECRET_ACCESS_KEY || '',

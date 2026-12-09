@@ -1,0 +1,13 @@
+$kind: http-request
+description: 'EDITOR PREVIEW ONLY: signed, expiring URL for any media. Never store it in site data.'
+url: '{{base_url}}/api/service/media/:mediaId/preview'
+method: GET
+pathVariables:
+  mediaId: 024ee3b0-289a-82fb-bcd0-01f8024c64e1
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", function () { pm.response.to.have.status(200); });
+      pm.test("Has a signed previewUrl", function () { pm.expect(pm.response.json().previewUrl).to.include("sig="); });
+    language: text/javascript
+order: 3000

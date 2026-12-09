@@ -14,6 +14,7 @@ const PRIVATE = {
   mconnectUrl: 'MCONNECT_URL',
   mediaRedirectUrl: 'MEDIA_REDIRECT_URL',
   serverValidationKey: 'SERVER_VALIDATION_KEY',
+  wapApiKey: 'WAP_API_KEY',
   steganographyKey: 'STEGANOGRAPHY_KEY',
   cdnR2AccessKeyId: 'CDN_R2_ACCESS_KEY_ID',
   cdnR2SecretAccessKey: 'CDN_R2_SECRET_ACCESS_KEY',

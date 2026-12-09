@@ -1,0 +1,17 @@
+$kind: http-request
+description: 'Released media of a project (Notion project page UUID) with stable public paths. Unreleased media is never listed.'
+url: '{{base_url}}/api/service/projects/:projectId/media'
+method: GET
+pathVariables:
+  projectId: 304ee3b0-289a-81f5-9261-c410967f5a36
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", function () { pm.response.to.have.status(200); });
+      pm.test("Only unsigned released paths", function () {
+        pm.response.json().data.forEach(function (m) {
+          pm.expect(m.path).to.match(/^\/media\/(image|video)\/[^?]+$/);
+        });
+      });
+    language: text/javascript
+order: 1000
