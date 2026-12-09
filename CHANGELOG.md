@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.10.9
+
+[compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.8...v0.10.9)
+
+### 🚀 Enhancements
+
+- **comments:** Add optional width and height fields to comment coordinates ([d3b28da](https://github.com/Modest-Human-Brands/mdrive/commit/d3b28da))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.10.8
 
 [compare changes](https://github.com/Modest-Human-Brands/mdrive/compare/v0.10.7...v0.10.8)
