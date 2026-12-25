@@ -11,11 +11,11 @@
   "type": "module",
   "private": true,
   "engines": {
-    "bun": "^1.2.9",
+    "bun": "^1.5.0",
     "node": "^22.18.0 || ^24.11.0 || >=26.0.0",
     "pnpm": "^9.15.0 || ^10.2.0 || ^11.0.0"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "prepare": "husky || true",
     "dev": "nitro dev",
@@ -33,7 +33,7 @@
     "docker:start": "docker run --detach --name mdrive-dev --env-file .env.prod -p 3500:3000 mdrive:dev"
   },
   "dependencies": {
-    "@notionhq/client": "^5.34.0",
+    "@notionhq/client": "^5.35.2",
     "aws4fetch": "^1.0.20",
     "busboy": "^1.6.0",
     "consola": "^3.4.2",
@@ -41,7 +41,7 @@
     "magic-regexp": "^0.11.3",
     "mime-types": "^3.0.2",
     "nitro": "^3.0.261103-rc",
-    "nitro-mcp-toolkit": "^0.4.0",
+    "nitro-mcp-toolkit": "^0.5.0",
     "ofetch": "^1.5.1",
     "ohash": "^2.0.12",
     "p-retry": "^9.0.0",
@@ -55,14 +55,14 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@dotenvx/dotenvx": "^2.38.2",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/busboy": "^1.5.5",
     "@types/mime-types": "^3.0.1",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-config-unjs": "^0.6.2",
     "husky": "^9.1.7",
-    "prettier": "^3.10.2",
-    "rolldown": "^1",
+    "prettier": "^3.10.3",
+    "rolldown": "^1.5.1",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },
